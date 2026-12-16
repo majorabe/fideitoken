@@ -1,6 +1,6 @@
 /**
  * @title Deploy Script for Local Anvil Testing
- * @dev Deploys FideiToken contracts compiled by Foundry to a local Anvil node.
+ * @dev Deploys FideiToken contracts with AccessControl to a local Anvil node.
  *
  * Usage:
  * 1. Start Anvil: anvil --host 0.0.0.0
@@ -19,6 +19,7 @@ const ANVIL_CHAIN_ID = 31337;
 const PRIVATE_KEY = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
 
 interface DeploymentAddresses {
+  accessControl: string;
   mockUSDC: string;
   distributionManager: string;
   vestingScheduleManager: string;
@@ -30,7 +31,8 @@ interface ForgeArtifact {
   bytecode: { object: string };
 }
 
-const CONTRACTS: Array<{ file: string; name: keyof DeploymentAddresses }> = [
+const CONTRACTS: Array<{ file: string; name: keyof DeploymentAddresses; requiresArg?: boolean }> = [
+  { file: "AccessControl", name: "accessControl", requiresArg: true },
   { file: "MockUSDC", name: "mockUSDC" },
   { file: "DistributionManager", name: "distributionManager" },
   { file: "VestingSchedule", name: "vestingScheduleManager" },
@@ -38,6 +40,7 @@ const CONTRACTS: Array<{ file: string; name: keyof DeploymentAddresses }> = [
 ];
 
 const CONTRACT_NAMES: Record<keyof DeploymentAddresses, string> = {
+  accessControl: "FideiTokenAccessControl",
   mockUSDC: "MockUSDC",
   distributionManager: "DistributionManager",
   vestingScheduleManager: "VestingScheduleManager",
@@ -53,7 +56,7 @@ function loadArtifact(fileName: string, contractName: string): ForgeArtifact {
 }
 
 async function deploy(): Promise<DeploymentAddresses> {
-  console.log("Desplegando FideiToken en Anvil...\n");
+  console.log("Desplegando FideiToken con AccessControl en Anvil...\n");
 
   const provider = new JsonRpcProvider(ANVIL_RPC);
   const network = await provider.getNetwork();
@@ -76,7 +79,15 @@ async function deploy(): Promise<DeploymentAddresses> {
     console.log(`Desplegando ${contractName}...`);
     const artifact = loadArtifact(contract.file, contractName);
     const factory = new ContractFactory(artifact.abi, artifact.bytecode.object, signer);
-    const deployed = await factory.deploy({ nonce });
+    
+    let deployed;
+    if (contract.requiresArg) {
+      // AccessControl needs initialAdmin argument
+      deployed = await factory.deploy(signer.address, { nonce });
+    } else {
+      deployed = await factory.deploy({ nonce });
+    }
+    
     await deployed.waitForDeployment();
     nonce += 1;
     addresses[contract.name] = await deployed.getAddress();
@@ -105,11 +116,15 @@ async function deploy(): Promise<DeploymentAddresses> {
   console.log("Direcciones guardadas en:");
   console.log(`   ${outputPath}\n`);
   console.log("Contratos:");
+  console.log(`AccessControl:           ${addresses.accessControl}`);
   console.log(`MockUSDC:                ${addresses.mockUSDC}`);
   console.log(`DistributionManager:     ${addresses.distributionManager}`);
   console.log(`VestingScheduleManager:  ${addresses.vestingScheduleManager}`);
   console.log(`InvestmentClassRegistry: ${addresses.investmentClassRegistry}\n`);
-  console.log("Siguiente paso: cd frontend && npm run dev");
+  console.log("Próximos pasos:");
+  console.log("1. cd frontend && npm install");
+  console.log("2. npm run dev");
+  console.log("3. Abre http://localhost:3000 en MetaMask conectado a Anvil\n");
 
   return addresses;
 }
