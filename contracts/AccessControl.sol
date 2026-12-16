@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-pragma solidity ^0.8.20;
+pragma solidity ^0.8.17;
 
 import "@openzeppelin/contracts/access/AccessControl.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
@@ -45,9 +45,9 @@ contract FideiTokenAccessControl is AccessControl, Ownable {
 
     // ===== CONSTRUCTOR =====
 
-    constructor(address initialAdmin) Ownable(msg.sender) {
-        // El deployer es el owner por defecto
-
+    constructor(address initialAdmin) {
+        // El deployer es el owner por defecto (Ownable no requiere args en 0.8.17)
+        
         // Asignar roles iniciales al admin inicial
         _grantRole(DEFAULT_ADMIN_ROLE, initialAdmin);
         _grantRole(ADMIN_ROLE, initialAdmin);

@@ -6,7 +6,7 @@
 "use client";
 
 import React, { createContext, useContext, ReactNode } from "react";
-import { UserRoleState, UserRole } from "@/types/roles";
+import { UserRoleState, UserRole, UserPermissions } from "@/types/roles";
 import { useUserRole } from "@/hooks/useUserRole";
 
 interface RoleContextType extends UserRoleState {
@@ -81,17 +81,15 @@ export function useUserRoleType(): UserRole {
 /**
  * Hook to check if user has permission
  */
-export function useHasPermission(permission: keyof typeof role.permissions): boolean;
-export function useHasPermission(permission: string): boolean {
+export function useHasPermission(permission: keyof UserPermissions): boolean {
   const role = useRole();
-  const perms = role.permissions as Record<string, boolean>;
-  return perms[permission] ?? false;
+  return role.permissions[permission] ?? false;
 }
 
 /**
  * Hook to get all user permissions
  */
-export function usePermissions() {
+export function usePermissions(): UserPermissions {
   const role = useRole();
   return role.permissions;
 }
