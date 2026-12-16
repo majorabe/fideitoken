@@ -1,6 +1,6 @@
 /**
- * @title Dashboard Component
- * @dev Main dashboard showing wallet status, balances, and contract overview
+ * @title Componente Dashboard
+ * @dev Panel principal mostrando estado de billetera, saldos y contratos
  */
 
 "use client";
@@ -19,7 +19,7 @@ export function Dashboard() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* Navigation */}
+      {/* Navegación */}
       <nav className="bg-white border-b border-secondary shadow-primary-sm sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
           <div className="flex items-center gap-2">
@@ -34,63 +34,63 @@ export function Dashboard() {
                 onClick={connectWallet}
                 className="btn-primary text-sm"
               >
-                Connect Wallet
+                Conectar Billetera
               </button>
             ) : (
               <button
                 onClick={disconnectWallet}
                 className="btn-secondary text-sm"
               >
-                Disconnect
+                Desconectar
               </button>
             )}
           </div>
         </div>
       </nav>
 
-      {/* Main Content */}
+      {/* Contenido Principal */}
       <div className="max-w-7xl mx-auto px-6 py-12">
-        {/* Hero Section */}
+        {/* Sección Hero */}
         <div className="mb-16">
           <h1 className="text-4xl md:text-5xl font-poppins font-bold mb-4 text-foreground">
-            Welcome to <span className="bg-gradient-to-r from-primary-800 to-primary-600 bg-clip-text text-transparent">FideiToken</span>
+            Bienvenido a <span className="bg-gradient-to-r from-primary-800 to-primary-600 bg-clip-text text-transparent">FideiToken</span>
           </h1>
           <p className="text-lg text-primary-500 font-dm-sans max-w-2xl">
-            Manage token distributions, vesting schedules, and investment classes with our secure,
-            compliant ERC-3643 platform.
+            Gestiona distribuciones de tokens, cronogramas de desbloqueo y clases de inversión
+            con nuestra plataforma segura y compliant ERC-3643.
           </p>
         </div>
 
-        {/* Status Section */}
+        {/* Sección de Estado */}
         {user.isConnected && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-            {/* Account Card */}
+            {/* Tarjeta de Cuenta */}
             <div className="card-clean">
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-10 h-10 bg-primary-100 rounded-custom flex items-center justify-center">
                   <span className="text-primary-800 text-lg">👤</span>
                 </div>
-                <h3 className="font-poppins font-bold text-foreground">Account</h3>
+                <h3 className="font-poppins font-bold text-foreground">Cuenta</h3>
               </div>
               <div className="space-y-3">
                 <div>
-                  <p className="text-sm text-primary-500 mb-1">Address</p>
+                  <p className="text-sm text-primary-500 mb-1">Dirección</p>
                   <p className="font-mono text-sm font-semibold text-foreground">{formatAddress(user.address!)}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-primary-500 mb-1">Balance (ETH)</p>
+                  <p className="text-sm text-primary-500 mb-1">Saldo (ETH)</p>
                   <p className="text-2xl font-bold text-primary-800">{formatBalance(user.balance)}</p>
                 </div>
               </div>
             </div>
 
-            {/* Network Card */}
+            {/* Tarjeta de Red */}
             <div className="card-clean">
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-10 h-10 bg-primary-100 rounded-custom flex items-center justify-center">
                   <span className="text-primary-800 text-lg">🌐</span>
                 </div>
-                <h3 className="font-poppins font-bold text-foreground">Network</h3>
+                <h3 className="font-poppins font-bold text-foreground">Red</h3>
               </div>
               <div className="space-y-3">
                 {user.chainId === 31337 ? (
@@ -99,46 +99,46 @@ export function Dashboard() {
                       <span className="w-2 h-2 bg-green-500 rounded-full"></span>
                       <span className="text-sm font-semibold text-foreground">Anvil Local</span>
                     </div>
-                    <p className="text-xs text-primary-500">Chain ID: 31337</p>
+                    <p className="text-xs text-primary-500">ID de Cadena: 31337</p>
                   </>
                 ) : (
                   <>
                     <div className="flex items-center gap-2">
                       <span className="w-2 h-2 bg-yellow-500 rounded-full"></span>
-                      <span className="text-sm font-semibold text-foreground">Chain {user.chainId}</span>
+                      <span className="text-sm font-semibold text-foreground">Cadena {user.chainId}</span>
                     </div>
                     <button
                       onClick={addAnvilNetwork}
                       className="btn-secondary w-full text-xs mt-2"
                     >
-                      Add Anvil Network
+                      Agregar Red Anvil
                     </button>
                   </>
                 )}
               </div>
             </div>
 
-            {/* Status Card */}
+            {/* Tarjeta de Estado */}
             <div className="card-clean">
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-10 h-10 bg-primary-100 rounded-custom flex items-center justify-center">
                   <span className="text-primary-800 text-lg">✓</span>
                 </div>
-                <h3 className="font-poppins font-bold text-foreground">Status</h3>
+                <h3 className="font-poppins font-bold text-foreground">Estado</h3>
               </div>
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-                  <span className="text-sm text-foreground">Connected</span>
+                  <span className="text-sm text-foreground">Conectado</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-                  <span className="text-sm text-foreground">Provider Active</span>
+                  <span className="text-sm text-foreground">Proveedor Activo</span>
                 </div>
                 {contracts && (
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-                    <span className="text-sm text-foreground">Contracts Loaded</span>
+                    <span className="text-sm text-foreground">Contratos Cargados</span>
                   </div>
                 )}
               </div>
@@ -146,24 +146,25 @@ export function Dashboard() {
           </div>
         )}
 
-        {/* Not Connected State */}
+        {/* Estado sin Conectar */}
         {!user.isConnected && (
           <div className="card-clean text-center py-16 mb-12">
             <div className="text-5xl mb-4">🔐</div>
-            <h2 className="text-2xl font-poppins font-bold mb-3 text-foreground">Connect Your Wallet</h2>
+            <h2 className="text-2xl font-poppins font-bold mb-3 text-foreground">Conecta tu Billetera</h2>
             <p className="text-primary-500 mb-6 max-w-md mx-auto">
-              Connect MetaMask to access the full features of FideiToken and interact with your distributions and vesting schedules.
+              Conecta MetaMask para acceder a todas las características de FideiToken e interactuar
+              con tus distribuciones y cronogramas de desbloqueo.
             </p>
             <button onClick={connectWallet} className="btn-primary">
-              Connect MetaMask
+              Conectar MetaMask
             </button>
           </div>
         )}
 
-        {/* Contracts Section */}
+        {/* Sección de Contratos */}
         {contracts && (
           <div className="mb-12">
-            <h2 className="text-2xl font-poppins font-bold mb-6 text-foreground">Deployed Contracts</h2>
+            <h2 className="text-2xl font-poppins font-bold mb-6 text-foreground">Contratos Desplegados</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {Object.entries(contracts).map(([name, address]) => (
                 <div key={name} className="card-clean">
@@ -177,60 +178,60 @@ export function Dashboard() {
           </div>
         )}
 
-        {/* Features Grid */}
+        {/* Grid de Características */}
         <div className="mb-12">
-          <h2 className="text-2xl font-poppins font-bold mb-6 text-foreground">Platform Features</h2>
+          <h2 className="text-2xl font-poppins font-bold mb-6 text-foreground">Características de la Plataforma</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <FeatureCard
-              title="Distribution Manager"
-              description="Create and manage token distributions"
+              title="Gestor de Distribuciones"
+              description="Crear y gestionar distribuciones de tokens"
               icon="📊"
               enabled={user.isConnected}
             />
             <FeatureCard
-              title="Vesting Schedule"
-              description="Track token vesting progress"
+              title="Cronograma de Desbloqueo"
+              description="Seguir el progreso de desbloqueo de tokens"
               icon="⏳"
               enabled={user.isConnected}
             />
             <FeatureCard
-              title="Investment Classes"
-              description="Manage asset classifications"
+              title="Clases de Inversión"
+              description="Gestionar clasificaciones de activos"
               icon="🏦"
               enabled={user.isConnected}
             />
             <FeatureCard
-              title="Investor Claims"
-              description="Process distribution claims"
+              title="Reclamaciones de Inversores"
+              description="Procesar reclamaciones de distribuciones"
               icon="💰"
               enabled={user.isConnected}
             />
           </div>
         </div>
 
-        {/* Information Section */}
+        {/* Sección de Información */}
         <div className="card-clean border-l-4 border-l-primary-800 bg-primary-50">
-          <h3 className="font-poppins font-bold text-foreground mb-3">About ERC-3643</h3>
+          <h3 className="font-poppins font-bold text-foreground mb-3">Acerca de ERC-3643</h3>
           <p className="text-sm text-primary-700 mb-3">
-            FideiToken implements the ERC-3643 security token standard, providing a compliant and secure
-            platform for managing tokenized assets with built-in compliance controls.
+            FideiToken implementa el estándar de token de seguridad ERC-3643, proporcionando una plataforma
+            compliant y segura para gestionar activos tokenizados con controles de cumplimiento incorporados.
           </p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
             <div>
-              <p className="font-semibold text-foreground">4-Layer</p>
-              <p className="text-primary-600">Architecture</p>
+              <p className="font-semibold text-foreground">Arquitectura</p>
+              <p className="text-primary-600">de 4 Capas</p>
             </div>
             <div>
-              <p className="font-semibold text-foreground">Compliance</p>
-              <p className="text-primary-600">Controls</p>
+              <p className="font-semibold text-foreground">Controles</p>
+              <p className="text-primary-600">de Cumplimiento</p>
             </div>
             <div>
-              <p className="font-semibold text-foreground">Pro-Rata</p>
-              <p className="text-primary-600">Distribution</p>
+              <p className="font-semibold text-foreground">Distribución</p>
+              <p className="text-primary-600">Pro-Rata</p>
             </div>
             <div>
-              <p className="font-semibold text-foreground">Multiple</p>
-              <p className="text-primary-600">Vesting Types</p>
+              <p className="font-semibold text-foreground">Múltiples</p>
+              <p className="text-primary-600">Tipos de Desbloqueo</p>
             </div>
           </div>
         </div>
@@ -239,8 +240,8 @@ export function Dashboard() {
       {/* Footer */}
       <footer className="bg-white border-t border-secondary mt-16 py-8">
         <div className="max-w-7xl mx-auto px-6 text-center text-sm text-primary-500">
-          <p>FideiToken © 2024 | ERC-3643 Security Token Platform</p>
-          <p className="mt-2 text-xs text-primary-400">Connected to Anvil Local Network (31337)</p>
+          <p>FideiToken © 2024 | Plataforma de Token de Seguridad ERC-3643</p>
+          <p className="mt-2 text-xs text-primary-400">Conectado a Red Local Anvil (31337)</p>
         </div>
       </footer>
     </div>
@@ -248,7 +249,7 @@ export function Dashboard() {
 }
 
 /**
- * Feature Card Component
+ * Componente de Tarjeta de Características
  */
 interface FeatureCardProps {
   title: string;
@@ -264,7 +265,7 @@ function FeatureCard({ title, description, icon, enabled }: FeatureCardProps) {
       <h3 className="font-poppins font-bold text-foreground mb-1">{title}</h3>
       <p className="text-sm text-primary-500 mb-3">{description}</p>
       {!enabled && (
-        <p className="text-xs text-primary-600 font-semibold">Connect wallet to enable</p>
+        <p className="text-xs text-primary-600 font-semibold">Conecta billetera para habilitar</p>
       )}
     </div>
   );

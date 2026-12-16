@@ -1,6 +1,6 @@
 /**
- * @title Distribution Claims Component
- * @dev Interface for investors to view and claim token distributions
+ * @title Componente Reclamaciones de Distribuciones
+ * @dev Interfaz para que inversores vean y reclamen distribuciones de tokens
  */
 
 "use client";
@@ -32,7 +32,7 @@ export function DistributionClaims() {
       setError(null);
       setDistributions([]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load distributions");
+      setError(err instanceof Error ? err.message : "Error al cargar distribuciones");
     } finally {
       setLoading(false);
     }
@@ -44,10 +44,10 @@ export function DistributionClaims() {
     try {
       setClaimingId(distributionId);
       setError(null);
-      console.log(`Claiming distribution ${distributionId}`);
+      console.log(`Reclamando distribución ${distributionId}`);
       await loadDistributions();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to claim distribution");
+      setError(err instanceof Error ? err.message : "Error al reclamar distribución");
     } finally {
       setClaimingId(null);
     }
@@ -58,8 +58,8 @@ export function DistributionClaims() {
       <div className="min-h-screen bg-background text-foreground">
         <div className="max-w-6xl mx-auto px-6 py-16">
           <div className="card-clean text-center py-16">
-            <h1 className="text-4xl font-poppins font-bold mb-4">Distribution Claims</h1>
-            <p className="text-primary-500">Please connect your wallet to view and claim distributions</p>
+            <h1 className="text-4xl font-poppins font-bold mb-4">Reclamaciones de Distribuciones</h1>
+            <p className="text-primary-500">Por favor conecta tu billetera para ver y reclamar distribuciones</p>
           </div>
         </div>
       </div>
@@ -69,20 +69,20 @@ export function DistributionClaims() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="max-w-6xl mx-auto px-6 py-12">
-        {/* Header */}
+        {/* Encabezado */}
         <div className="mb-8">
-          <h1 className="text-4xl font-poppins font-bold mb-2">Distribution Claims</h1>
-          <p className="text-primary-500">View and claim your pro-rata share of token distributions</p>
+          <h1 className="text-4xl font-poppins font-bold mb-2">Reclamaciones de Distribuciones</h1>
+          <p className="text-primary-500">Ver y reclamar tu parte pro-rata de las distribuciones de tokens</p>
         </div>
 
-        {/* Error Message */}
+        {/* Mensaje de Error */}
         {error && (
           <div className="bg-red-50 border-l-4 border-l-red-500 rounded-custom p-4 mb-6">
             <p className="text-red-700 text-sm font-semibold">{error}</p>
           </div>
         )}
 
-        {/* Loading State */}
+        {/* Estado de Carga */}
         {loading ? (
           <div className="space-y-4">
             {[1, 2, 3].map((i) => (
@@ -94,57 +94,57 @@ export function DistributionClaims() {
           </div>
         ) : distributions.length === 0 ? (
           <div className="card-clean text-center py-12">
-            <p className="text-primary-500">No active distributions yet</p>
+            <p className="text-primary-500">Sin distribuciones activas aún</p>
           </div>
         ) : (
           <div className="space-y-4">
             {distributions.map((dist) => (
               <div key={dist.id.toString()} className="card-clean">
-                {/* Distribution Header */}
+                {/* Encabezado de Distribución */}
                 <div className="flex justify-between items-start mb-4">
                   <div>
                     <h3 className="text-xl font-poppins font-bold text-foreground">{dist.name}</h3>
-                    <p className="text-sm text-primary-500">Distribution #{dist.id.toString()}</p>
+                    <p className="text-sm text-primary-500">Distribución #{dist.id.toString()}</p>
                   </div>
                   <div className={`px-3 py-1 rounded-custom text-sm font-semibold ${getStatusColor(dist.status)}`}>
-                    {dist.status}
+                    {getStatusLabel(dist.status)}
                   </div>
                 </div>
 
-                {/* Distribution Details Grid */}
+                {/* Grid de Detalles */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                   <div>
-                    <p className="text-xs text-primary-600 font-semibold mb-1">Total Amount</p>
+                    <p className="text-xs text-primary-600 font-semibold mb-1">Monto Total</p>
                     <p className="text-lg font-bold text-foreground">{formatUSDC(dist.totalAmount)} USDC</p>
                   </div>
                   <div>
-                    <p className="text-xs text-primary-600 font-semibold mb-1">Distributed</p>
+                    <p className="text-xs text-primary-600 font-semibold mb-1">Distribuido</p>
                     <p className="text-lg font-bold text-foreground">{formatUSDC(dist.distributedAmount)} USDC</p>
                   </div>
                   <div>
-                    <p className="text-xs text-primary-600 font-semibold mb-1">Your Claim</p>
+                    <p className="text-xs text-primary-600 font-semibold mb-1">Tu Reclamación</p>
                     <p className="text-lg font-bold text-primary-800">{formatUSDC(dist.userClaimAmount)} USDC</p>
                   </div>
                   <div>
-                    <p className="text-xs text-primary-600 font-semibold mb-1">Status</p>
-                    <p className="text-lg font-bold text-foreground">{dist.hasClaimedUser ? "✓ Claimed" : "Pending"}</p>
+                    <p className="text-xs text-primary-600 font-semibold mb-1">Estado</p>
+                    <p className="text-lg font-bold text-foreground">{dist.hasClaimedUser ? "✓ Reclamado" : "Pendiente"}</p>
                   </div>
                 </div>
 
-                {/* Claim Button */}
+                {/* Botón Reclamar */}
                 {!dist.hasClaimedUser && dist.status === "ACTIVE" && dist.userClaimAmount > 0n && (
                   <button
                     onClick={() => handleClaim(dist.id)}
                     disabled={claimingId === dist.id}
                     className="btn-primary w-full"
                   >
-                    {claimingId === dist.id ? "Processing..." : "Claim Distribution"}
+                    {claimingId === dist.id ? "Procesando..." : "Reclamar Distribución"}
                   </button>
                 )}
 
                 {dist.hasClaimedUser && (
                   <div className="w-full py-3 rounded-custom font-semibold text-center bg-primary-50 text-primary-800 border border-primary-200">
-                    Already Claimed
+                    Ya Reclamado
                   </div>
                 )}
               </div>
@@ -152,14 +152,14 @@ export function DistributionClaims() {
           </div>
         )}
 
-        {/* Info Card */}
+        {/* Tarjeta de Información */}
         <div className="mt-8 card-clean border-l-4 border-l-primary-800 bg-primary-50">
-          <h3 className="font-poppins font-bold text-foreground mb-3">How Pro-Rata Distribution Works</h3>
+          <h3 className="font-poppins font-bold text-foreground mb-3">¿Cómo Funciona la Distribución Pro-Rata?</h3>
           <ul className="space-y-2 text-sm text-primary-700">
-            <li>• Your claim amount is calculated as: (Total Distribution × Your Balance) ÷ Total Supply</li>
-            <li>• Distributions respect frozen tokens from compliance modules</li>
-            <li>• You can only claim once per distribution</li>
-            <li>• Claims must be made within the specified claim period</li>
+            <li>• Tu monto de reclamación se calcula como: (Distribución Total × Tu Balance) ÷ Suministro Total</li>
+            <li>• Las distribuciones respetan los tokens congelados de los módulos de cumplimiento</li>
+            <li>• Solo puedes reclamar una vez por distribución</li>
+            <li>• Las reclamaciones deben hacerse dentro del período de reclamación especificado</li>
           </ul>
         </div>
       </div>
@@ -175,4 +175,14 @@ function getStatusColor(status: string): string {
     CANCELLED: "bg-red-100 text-red-800",
   };
   return colors[status] || colors.PENDING;
+}
+
+function getStatusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    PENDING: "PENDIENTE",
+    ACTIVE: "ACTIVO",
+    COMPLETED: "COMPLETADO",
+    CANCELLED: "CANCELADO",
+  };
+  return labels[status] || status;
 }
