@@ -29,11 +29,6 @@ export function VestingStatus() {
     try {
       setLoading(true);
       setError(null);
-
-      // This would fetch from the VestingScheduleManager contract
-      // For now, we'll show the UI structure
-      // In production, you'd call: vestingManager.getVestingInfo(user.address)
-
       setVestingInfo(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load vesting information");
@@ -44,11 +39,11 @@ export function VestingStatus() {
 
   if (!user.isConnected) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 text-white p-8">
-        <div className="max-w-4xl mx-auto">
-          <div className="bg-slate-700/50 backdrop-blur border border-slate-600 rounded-lg p-8 text-center">
-            <h1 className="text-3xl font-bold mb-4">Vesting Schedule</h1>
-            <p className="text-slate-300 mb-6">Please connect your wallet to view vesting information</p>
+      <div className="min-h-screen bg-background text-foreground">
+        <div className="max-w-6xl mx-auto px-6 py-16">
+          <div className="card-clean text-center py-16">
+            <h1 className="text-4xl font-poppins font-bold mb-4">Vesting Schedule</h1>
+            <p className="text-primary-500">Please connect your wallet to view vesting information</p>
           </div>
         </div>
       </div>
@@ -56,150 +51,148 @@ export function VestingStatus() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 text-white p-8">
-      <div className="max-w-4xl mx-auto">
+    <div className="min-h-screen bg-background text-foreground">
+      <div className="max-w-6xl mx-auto px-6 py-12">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Vesting Schedule</h1>
-          <p className="text-slate-400">Track your token vesting progress and unlock timeline</p>
+          <h1 className="text-4xl font-poppins font-bold mb-2">Vesting Schedule</h1>
+          <p className="text-primary-500">Track your token vesting progress and unlock timeline</p>
         </div>
 
         {/* Error Message */}
         {error && (
-          <div className="bg-red-900/50 border border-red-700 rounded-lg p-4 mb-6 text-red-200">
-            {error}
+          <div className="bg-red-50 border-l-4 border-l-red-500 rounded-custom p-4 mb-6">
+            <p className="text-red-700 text-sm font-semibold">{error}</p>
           </div>
         )}
 
         {/* Loading State */}
         {loading ? (
           <div className="space-y-6">
-            <div className="bg-slate-700/50 backdrop-blur border border-slate-600 rounded-lg p-6 animate-pulse">
-              <div className="h-6 bg-slate-600 rounded mb-4 w-1/3"></div>
-              <div className="h-4 bg-slate-600 rounded mb-2 w-2/3"></div>
-              <div className="h-4 bg-slate-600 rounded w-1/2"></div>
-            </div>
+            <div className="card-clean animate-pulse h-40"></div>
           </div>
         ) : !vestingInfo ? (
-          <div className="bg-slate-700/50 backdrop-blur border border-slate-600 rounded-lg p-8 text-center">
-            <p className="text-slate-400">No active vesting schedules</p>
-            <p className="text-slate-500 text-sm mt-2">Your vesting information will appear here once activated</p>
+          <div className="card-clean text-center py-16">
+            <p className="text-primary-500">No active vesting schedules</p>
+            <p className="text-primary-400 text-sm mt-2">Your vesting information will appear here once activated</p>
           </div>
         ) : (
           <div className="space-y-6">
             {/* Overview Cards */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <OverviewCard label="Total Amount" value={formatBalance(vestingInfo.totalAmount)} color="blue" />
+              <OverviewCard label="Total Amount" value={formatBalance(vestingInfo.totalAmount)} color="primary" />
               <OverviewCard label="Unlocked" value={formatBalance(vestingInfo.unlockedAmount)} color="green" />
               <OverviewCard label="Locked" value={formatBalance(vestingInfo.lockedAmount)} color="orange" />
               <OverviewCard label="Unlock %" value={formatPercent(vestingInfo.unlockPercentage)} color="purple" />
             </div>
 
-            {/* Progress Bar */}
-            <div className="bg-slate-700/50 backdrop-blur border border-slate-600 rounded-lg p-6">
-              <h2 className="text-xl font-semibold mb-4">Vesting Progress</h2>
+            {/* Progress Section */}
+            <div className="card-clean">
+              <h2 className="text-xl font-poppins font-bold mb-6 text-foreground">Vesting Progress</h2>
 
-              {/* Progress Visual */}
-              <div className="mb-4">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="text-slate-400 text-sm">Unlock Progress</span>
-                  <span className="font-semibold">{formatPercent(vestingInfo.unlockPercentage)}</span>
+              {/* Progress Bar */}
+              <div className="mb-6">
+                <div className="flex justify-between items-center mb-3">
+                  <span className="text-sm font-semibold text-primary-600">Unlock Progress</span>
+                  <span className="font-bold text-foreground">{formatPercent(vestingInfo.unlockPercentage)}</span>
                 </div>
-                <div className="w-full bg-slate-800 rounded-full h-4 overflow-hidden">
+                <div className="w-full bg-secondary rounded-full h-3 overflow-hidden">
                   <div
-                    className="bg-gradient-to-r from-blue-500 to-purple-500 h-full rounded-full transition-all duration-500"
+                    className="bg-gradient-to-r from-primary-800 to-primary-600 h-full rounded-full transition-all duration-500"
                     style={{ width: `${vestingInfo.unlockPercentage}%` }}
                   ></div>
                 </div>
               </div>
 
-              {/* Timeline Info */}
-              <div className="bg-slate-800 rounded p-4 space-y-2">
-                <div>
-                  <p className="text-slate-400 text-sm">Vesting Ends</p>
-                  <p className="text-lg font-semibold">{formatDate(BigInt(vestingInfo.endTime.getTime() / 1000))}</p>
-                </div>
-                <div>
-                  <p className="text-slate-400 text-sm">Status</p>
-                  <p className={`text-lg font-semibold ${vestingInfo.isComplete ? "text-green-400" : "text-yellow-400"}`}>
-                    {vestingInfo.isComplete ? "✓ Complete" : "In Progress"}
-                  </p>
+              {/* Timeline */}
+              <div className="bg-primary-50 rounded-custom p-4 space-y-3">
+                <div className="flex justify-between">
+                  <div>
+                    <p className="text-xs text-primary-600 font-semibold mb-1">Vesting Ends</p>
+                    <p className="text-lg font-bold text-foreground">{formatDate(BigInt(vestingInfo.endTime.getTime() / 1000))}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs text-primary-600 font-semibold mb-1">Status</p>
+                    <p className={`text-lg font-bold ${vestingInfo.isComplete ? "text-green-600" : "text-primary-600"}`}>
+                      {vestingInfo.isComplete ? "✓ Complete" : "In Progress"}
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
 
             {/* Detailed Breakdown */}
-            <div className="bg-slate-700/50 backdrop-blur border border-slate-600 rounded-lg p-6">
-              <h2 className="text-xl font-semibold mb-4">Vesting Breakdown</h2>
+            <div className="card-clean">
+              <h2 className="text-xl font-poppins font-bold mb-6 text-foreground">Token Breakdown</h2>
 
               <div className="space-y-3">
-                <div className="flex justify-between items-center p-4 bg-slate-800 rounded">
+                <div className="flex justify-between items-center p-4 bg-green-50 rounded-custom border border-green-200">
                   <div>
-                    <p className="text-slate-400 text-sm">Unlocked Tokens</p>
-                    <p className="text-xl font-semibold text-green-400">{formatBalance(vestingInfo.unlockedAmount)}</p>
+                    <p className="text-xs text-green-700 font-semibold mb-1">Unlocked Tokens</p>
+                    <p className="text-xl font-bold text-green-700">{formatBalance(vestingInfo.unlockedAmount)}</p>
                   </div>
-                  <div className="text-right">
-                    <p className="text-slate-400 text-sm">Available to Withdraw</p>
-                    <p className="text-xs text-slate-500">Can claim or transfer</p>
+                  <div className="text-right text-sm text-green-600">
+                    <p className="font-semibold">Available</p>
+                    <p className="text-xs">Can claim or transfer</p>
                   </div>
                 </div>
 
-                <div className="flex justify-between items-center p-4 bg-slate-800 rounded">
+                <div className="flex justify-between items-center p-4 bg-orange-50 rounded-custom border border-orange-200">
                   <div>
-                    <p className="text-slate-400 text-sm">Locked Tokens</p>
-                    <p className="text-xl font-semibold text-orange-400">{formatBalance(vestingInfo.lockedAmount)}</p>
+                    <p className="text-xs text-orange-700 font-semibold mb-1">Locked Tokens</p>
+                    <p className="text-xl font-bold text-orange-700">{formatBalance(vestingInfo.lockedAmount)}</p>
                   </div>
-                  <div className="text-right">
-                    <p className="text-slate-400 text-sm">Will Unlock At</p>
-                    <p className="text-xs text-slate-500">{formatDate(BigInt(vestingInfo.endTime.getTime() / 1000))}</p>
+                  <div className="text-right text-sm text-orange-600">
+                    <p className="font-semibold">Vesting</p>
+                    <p className="text-xs">{formatDate(BigInt(vestingInfo.endTime.getTime() / 1000))}</p>
                   </div>
                 </div>
 
-                <div className="flex justify-between items-center p-4 bg-slate-800 rounded">
+                <div className="flex justify-between items-center p-4 bg-primary-50 rounded-custom border border-primary-200">
                   <div>
-                    <p className="text-slate-400 text-sm">Total Allocation</p>
-                    <p className="text-xl font-semibold text-blue-400">{formatBalance(vestingInfo.totalAmount)}</p>
+                    <p className="text-xs text-primary-700 font-semibold mb-1">Total Allocation</p>
+                    <p className="text-xl font-bold text-primary-800">{formatBalance(vestingInfo.totalAmount)}</p>
                   </div>
-                  <div className="text-right">
-                    <p className="text-slate-400 text-sm">From Distribution</p>
-                    <p className="text-xs text-slate-500">100% coverage</p>
+                  <div className="text-right text-sm text-primary-600">
+                    <p className="font-semibold">100% Coverage</p>
+                    <p className="text-xs">From distribution</p>
                   </div>
                 </div>
               </div>
             </div>
 
             {/* Vesting Schedule Info */}
-            <div className="bg-blue-900/20 border border-blue-600 rounded-lg p-6">
-              <h3 className="font-semibold mb-3 text-blue-400">Vesting Schedule Types</h3>
-              <div className="space-y-2 text-slate-300 text-sm">
-                <div>
-                  <p className="font-semibold mb-1">LINEAR</p>
+            <div className="card-clean border-l-4 border-l-primary-800 bg-primary-50">
+              <h3 className="font-poppins font-bold text-foreground mb-3">Vesting Schedule Types</h3>
+              <div className="space-y-3 text-sm text-primary-700">
+                <div className="p-3 bg-white rounded-custom border border-primary-200">
+                  <p className="font-semibold text-foreground mb-1">LINEAR</p>
                   <p>Tokens unlock uniformly over the vesting period</p>
                 </div>
-                <div>
-                  <p className="font-semibold mb-1">CLIFF</p>
+                <div className="p-3 bg-white rounded-custom border border-primary-200">
+                  <p className="font-semibold text-foreground mb-1">CLIFF</p>
                   <p>All tokens unlock at once after a cliff period</p>
                 </div>
-                <div>
-                  <p className="font-semibold mb-1">GRADUATED</p>
+                <div className="p-3 bg-white rounded-custom border border-primary-200">
+                  <p className="font-semibold text-foreground mb-1">GRADUATED</p>
                   <p>Tokens unlock in multiple milestones with different rates</p>
                 </div>
               </div>
             </div>
+
+            {/* Help Section */}
+            <div className="card-clean border-l-4 border-l-green-600 bg-green-50">
+              <h3 className="font-poppins font-bold text-foreground mb-3">How Vesting Works</h3>
+              <ul className="space-y-2 text-sm text-green-700">
+                <li>• Locked tokens are held in escrow during the vesting period</li>
+                <li>• As you vest, locked tokens become unlocked and available</li>
+                <li>• You can claim unlocked tokens at any time</li>
+                <li>• Frozen tokens (from compliance) cannot be claimed until unfrozen</li>
+                <li>• The vesting end date shows when all tokens will be unlocked</li>
+              </ul>
+            </div>
           </div>
         )}
-
-        {/* Help Section */}
-        <div className="mt-8 bg-green-900/20 border border-green-600 rounded-lg p-6">
-          <h3 className="font-semibold mb-3 text-green-400">How Vesting Works</h3>
-          <ul className="space-y-2 text-slate-300 text-sm">
-            <li>• Locked tokens are held in escrow during the vesting period</li>
-            <li>• As you vest, locked tokens become unlocked and available</li>
-            <li>• You can claim unlocked tokens at any time</li>
-            <li>• Frozen tokens (from compliance) cannot be claimed until unfrozen</li>
-            <li>• The vesting end date shows when all tokens will be unlocked</li>
-          </ul>
-        </div>
       </div>
     </div>
   );
@@ -211,20 +204,20 @@ export function VestingStatus() {
 interface OverviewCardProps {
   label: string;
   value: string;
-  color: "blue" | "green" | "orange" | "purple";
+  color: "primary" | "green" | "orange" | "purple";
 }
 
 function OverviewCard({ label, value, color }: OverviewCardProps) {
   const colorMap = {
-    blue: "bg-blue-500/20 border-blue-600 text-blue-400",
-    green: "bg-green-500/20 border-green-600 text-green-400",
-    orange: "bg-orange-500/20 border-orange-600 text-orange-400",
-    purple: "bg-purple-500/20 border-purple-600 text-purple-400",
+    primary: "bg-primary-50 border-primary-200 text-primary-800",
+    green: "bg-green-50 border-green-200 text-green-800",
+    orange: "bg-orange-50 border-orange-200 text-orange-800",
+    purple: "bg-purple-50 border-purple-200 text-purple-800",
   };
 
   return (
-    <div className={`${colorMap[color]} backdrop-blur border rounded-lg p-4`}>
-      <p className="text-slate-400 text-sm mb-2">{label}</p>
+    <div className={`${colorMap[color]} backdrop-blur border rounded-custom p-4`}>
+      <p className="text-xs font-semibold text-opacity-70 mb-2">{label}</p>
       <p className="text-2xl font-bold">{value}</p>
     </div>
   );

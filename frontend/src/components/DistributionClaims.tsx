@@ -30,11 +30,6 @@ export function DistributionClaims() {
     try {
       setLoading(true);
       setError(null);
-
-      // This would fetch from the DistributionManager contract
-      // For now, we'll show the UI structure
-      // In production, you'd call: distributionManager.getDistributions()
-
       setDistributions([]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load distributions");
@@ -49,13 +44,7 @@ export function DistributionClaims() {
     try {
       setClaimingId(distributionId);
       setError(null);
-
-      // Here you would call: distributionManager.claimDistribution(distributionId)
-      // This is a placeholder for the actual implementation
-
       console.log(`Claiming distribution ${distributionId}`);
-
-      // Reload distributions after claiming
       await loadDistributions();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to claim distribution");
@@ -66,11 +55,11 @@ export function DistributionClaims() {
 
   if (!user.isConnected) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 text-white p-8">
-        <div className="max-w-4xl mx-auto">
-          <div className="bg-slate-700/50 backdrop-blur border border-slate-600 rounded-lg p-8 text-center">
-            <h1 className="text-3xl font-bold mb-4">Distribution Claims</h1>
-            <p className="text-slate-300 mb-6">Please connect your wallet to view and claim distributions</p>
+      <div className="min-h-screen bg-background text-foreground">
+        <div className="max-w-6xl mx-auto px-6 py-16">
+          <div className="card-clean text-center py-16">
+            <h1 className="text-4xl font-poppins font-bold mb-4">Distribution Claims</h1>
+            <p className="text-primary-500">Please connect your wallet to view and claim distributions</p>
           </div>
         </div>
       </div>
@@ -78,18 +67,18 @@ export function DistributionClaims() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 text-white p-8">
-      <div className="max-w-4xl mx-auto">
+    <div className="min-h-screen bg-background text-foreground">
+      <div className="max-w-6xl mx-auto px-6 py-12">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Token Distributions</h1>
-          <p className="text-slate-400">View and claim your pro-rata share of token distributions</p>
+          <h1 className="text-4xl font-poppins font-bold mb-2">Distribution Claims</h1>
+          <p className="text-primary-500">View and claim your pro-rata share of token distributions</p>
         </div>
 
         {/* Error Message */}
         {error && (
-          <div className="bg-red-900/50 border border-red-700 rounded-lg p-4 mb-6 text-red-200">
-            {error}
+          <div className="bg-red-50 border-l-4 border-l-red-500 rounded-custom p-4 mb-6">
+            <p className="text-red-700 text-sm font-semibold">{error}</p>
           </div>
         )}
 
@@ -97,31 +86,27 @@ export function DistributionClaims() {
         {loading ? (
           <div className="space-y-4">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="bg-slate-700/50 backdrop-blur border border-slate-600 rounded-lg p-6 animate-pulse">
-                <div className="h-6 bg-slate-600 rounded mb-4 w-1/3"></div>
-                <div className="h-4 bg-slate-600 rounded mb-2 w-2/3"></div>
-                <div className="h-4 bg-slate-600 rounded w-1/2"></div>
+              <div key={i} className="card-clean animate-pulse">
+                <div className="h-6 bg-secondary rounded mb-4 w-1/3"></div>
+                <div className="h-4 bg-secondary rounded mb-2 w-2/3"></div>
               </div>
             ))}
           </div>
         ) : distributions.length === 0 ? (
-          <div className="bg-slate-700/50 backdrop-blur border border-slate-600 rounded-lg p-8 text-center">
-            <p className="text-slate-400">No active distributions yet</p>
+          <div className="card-clean text-center py-12">
+            <p className="text-primary-500">No active distributions yet</p>
           </div>
         ) : (
           <div className="space-y-4">
             {distributions.map((dist) => (
-              <div
-                key={dist.id.toString()}
-                className="bg-slate-700/50 backdrop-blur border border-slate-600 rounded-lg p-6 hover:border-blue-400 transition"
-              >
+              <div key={dist.id.toString()} className="card-clean">
                 {/* Distribution Header */}
                 <div className="flex justify-between items-start mb-4">
                   <div>
-                    <h3 className="text-xl font-semibold">{dist.name}</h3>
-                    <p className="text-slate-400 text-sm">Distribution #{dist.id.toString()}</p>
+                    <h3 className="text-xl font-poppins font-bold text-foreground">{dist.name}</h3>
+                    <p className="text-sm text-primary-500">Distribution #{dist.id.toString()}</p>
                   </div>
-                  <div className={`px-3 py-1 rounded text-sm font-semibold ${getStatusColor(dist.status)}`}>
+                  <div className={`px-3 py-1 rounded-custom text-sm font-semibold ${getStatusColor(dist.status)}`}>
                     {dist.status}
                   </div>
                 </div>
@@ -129,32 +114,21 @@ export function DistributionClaims() {
                 {/* Distribution Details Grid */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                   <div>
-                    <p className="text-slate-400 text-sm">Total Amount</p>
-                    <p className="text-lg font-semibold">{formatUSDC(dist.totalAmount)} USDC</p>
+                    <p className="text-xs text-primary-600 font-semibold mb-1">Total Amount</p>
+                    <p className="text-lg font-bold text-foreground">{formatUSDC(dist.totalAmount)} USDC</p>
                   </div>
                   <div>
-                    <p className="text-slate-400 text-sm">Distributed</p>
-                    <p className="text-lg font-semibold">{formatUSDC(dist.distributedAmount)} USDC</p>
+                    <p className="text-xs text-primary-600 font-semibold mb-1">Distributed</p>
+                    <p className="text-lg font-bold text-foreground">{formatUSDC(dist.distributedAmount)} USDC</p>
                   </div>
                   <div>
-                    <p className="text-slate-400 text-sm">Your Claim</p>
-                    <p className="text-lg font-semibold text-green-400">{formatUSDC(dist.userClaimAmount)} USDC</p>
+                    <p className="text-xs text-primary-600 font-semibold mb-1">Your Claim</p>
+                    <p className="text-lg font-bold text-primary-800">{formatUSDC(dist.userClaimAmount)} USDC</p>
                   </div>
                   <div>
-                    <p className="text-slate-400 text-sm">Status</p>
-                    <p className={`text-lg font-semibold ${dist.hasClaimedUser ? "text-green-400" : "text-yellow-400"}`}>
-                      {dist.hasClaimedUser ? "✓ Claimed" : "Unclaimed"}
-                    </p>
+                    <p className="text-xs text-primary-600 font-semibold mb-1">Status</p>
+                    <p className="text-lg font-bold text-foreground">{dist.hasClaimedUser ? "✓ Claimed" : "Pending"}</p>
                   </div>
-                </div>
-
-                {/* Claim Period */}
-                <div className="bg-slate-800 rounded p-4 mb-6">
-                  <p className="text-slate-400 text-sm mb-2">Claim Period</p>
-                  <p className="text-sm">
-                    From {formatDate(BigInt(dist.claimStartTime.getTime() / 1000))} to{" "}
-                    {formatDate(BigInt(dist.claimEndTime.getTime() / 1000))}
-                  </p>
                 </div>
 
                 {/* Claim Button */}
@@ -162,18 +136,14 @@ export function DistributionClaims() {
                   <button
                     onClick={() => handleClaim(dist.id)}
                     disabled={claimingId === dist.id}
-                    className={`w-full py-3 rounded font-semibold transition ${
-                      claimingId === dist.id
-                        ? "bg-slate-600 text-slate-400 cursor-not-allowed"
-                        : "bg-green-600 hover:bg-green-700 text-white"
-                    }`}
+                    className="btn-primary w-full"
                   >
                     {claimingId === dist.id ? "Processing..." : "Claim Distribution"}
                   </button>
                 )}
 
                 {dist.hasClaimedUser && (
-                  <div className="w-full py-3 rounded font-semibold text-center bg-green-600/20 text-green-400 border border-green-600">
+                  <div className="w-full py-3 rounded-custom font-semibold text-center bg-primary-50 text-primary-800 border border-primary-200">
                     Already Claimed
                   </div>
                 )}
@@ -183,9 +153,9 @@ export function DistributionClaims() {
         )}
 
         {/* Info Card */}
-        <div className="mt-8 bg-blue-900/20 border border-blue-600 rounded-lg p-6">
-          <h3 className="font-semibold mb-3 text-blue-400">How Pro-Rata Distribution Works</h3>
-          <ul className="space-y-2 text-slate-300 text-sm">
+        <div className="mt-8 card-clean border-l-4 border-l-primary-800 bg-primary-50">
+          <h3 className="font-poppins font-bold text-foreground mb-3">How Pro-Rata Distribution Works</h3>
+          <ul className="space-y-2 text-sm text-primary-700">
             <li>• Your claim amount is calculated as: (Total Distribution × Your Balance) ÷ Total Supply</li>
             <li>• Distributions respect frozen tokens from compliance modules</li>
             <li>• You can only claim once per distribution</li>
@@ -197,15 +167,12 @@ export function DistributionClaims() {
   );
 }
 
-/**
- * Get color class for distribution status
- */
 function getStatusColor(status: string): string {
   const colors: Record<string, string> = {
-    PENDING: "bg-slate-600 text-slate-200",
-    ACTIVE: "bg-green-600 text-green-200",
-    COMPLETED: "bg-blue-600 text-blue-200",
-    CANCELLED: "bg-red-600 text-red-200",
+    PENDING: "bg-yellow-100 text-yellow-800",
+    ACTIVE: "bg-green-100 text-green-800",
+    COMPLETED: "bg-primary-100 text-primary-800",
+    CANCELLED: "bg-red-100 text-red-800",
   };
   return colors[status] || colors.PENDING;
 }

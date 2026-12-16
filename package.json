@@ -14,7 +14,11 @@
     "build": "forge build",
     "clean": "forge clean"
   },
-  "keywords": ["erc3643", "t-rex", "security-token"],
+  "keywords": [
+    "erc3643",
+    "t-rex",
+    "security-token"
+  ],
   "author": "",
   "license": "GPL-3.0",
   "devDependencies": {
@@ -24,7 +28,8 @@
     "@openzeppelin/contracts-upgradeable": "^4.9.6",
     "@types/node": "^26.6.12",
     "dotenv": "^18.0.10",
+    "ethers": "^6.13.5",
     "ts-node": "^10.9.2",
-    "typescript": "^7.0.2"
+    "typescript": "^5.8.3"
   }
 }

@@ -1,6 +1,6 @@
 /**
  * @title Deploy Script for Local Anvil Testing
- * @dev Deploys all FideiToken contracts to Anvil local node
+ * @dev Deploys FideiToken contracts compiled by Foundry to a local Anvil node.
  *
  * Usage:
  * 1. Start Anvil: anvil --host 0.0.0.0
@@ -8,14 +8,15 @@
  * 3. Frontend connects to http://localhost:8545
  */
 
-import { ethers } from "ethers";
+import { Contract, ContractFactory, JsonRpcProvider, Wallet, formatEther, parseUnits } from "ethers";
+import * as fs from "fs";
+import * as path from "path";
 
-// Local Anvil configuration
-const ANVIL_RPC = "http://localhost:8545";
+const ANVIL_RPC = "http://127.0.0.1:8545";
 const ANVIL_CHAIN_ID = 31337;
 
-// Get first Anvil account (default funded account)
-const PRIVATE_KEY = "0xac0974bec39a17e36ba4a6b4d238ff944bacb476c6b8d6c1f20ff7c8c6e01fb1";
+// Cuenta #0 de Anvil. Solo para desarrollo local.
+const PRIVATE_KEY = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
 
 interface DeploymentAddresses {
   mockUSDC: string;
@@ -24,132 +25,100 @@ interface DeploymentAddresses {
   investmentClassRegistry: string;
 }
 
+interface ForgeArtifact {
+  abi: ConstructorParameters<typeof Contract>[1];
+  bytecode: { object: string };
+}
+
+const CONTRACTS: Array<{ file: string; name: keyof DeploymentAddresses }> = [
+  { file: "MockUSDC", name: "mockUSDC" },
+  { file: "DistributionManager", name: "distributionManager" },
+  { file: "VestingSchedule", name: "vestingScheduleManager" },
+  { file: "InvestmentClass", name: "investmentClassRegistry" },
+];
+
+const CONTRACT_NAMES: Record<keyof DeploymentAddresses, string> = {
+  mockUSDC: "MockUSDC",
+  distributionManager: "DistributionManager",
+  vestingScheduleManager: "VestingScheduleManager",
+  investmentClassRegistry: "InvestmentClassRegistry",
+};
+
+function loadArtifact(fileName: string, contractName: string): ForgeArtifact {
+  const artifactPath = path.join(__dirname, "..", "out", `${fileName}.sol`, `${contractName}.json`);
+  if (!fs.existsSync(artifactPath)) {
+    throw new Error(`No está el artefacto ${artifactPath}. Corré "forge build" en la raíz.`);
+  }
+  return JSON.parse(fs.readFileSync(artifactPath, "utf8")) as ForgeArtifact;
+}
+
 async function deploy(): Promise<DeploymentAddresses> {
-  console.log("🚀 Deploying FideiToken to Anvil...\n");
+  console.log("Desplegando FideiToken en Anvil...\n");
 
-  // Connect to Anvil
-  const provider = new ethers.providers.JsonRpcProvider(ANVIL_RPC);
-  const signer = new ethers.Wallet(PRIVATE_KEY, provider);
-
-  console.log(`📍 Connected to Anvil`);
-  console.log(`💼 Deployer: ${signer.address}`);
-  console.log(`💰 Balance: ${ethers.utils.formatEther(await signer.getBalance())} ETH\n`);
-
-  // Deploy MockUSDC
-  console.log("1️⃣  Deploying MockUSDC...");
-  const MockUSDC = await ethers.getContractFactory("MockUSDC", signer);
-  const mockUSDC = await MockUSDC.deploy();
-  await mockUSDC.deployed();
-  console.log(`   ✅ MockUSDC: ${mockUSDC.address}\n`);
-
-  // Mint test USDC
-  console.log("   Minting test USDC...");
-  const mintTx = await mockUSDC.mint(
-    signer.address,
-    ethers.utils.parseUnits("1000000", 6) // 1 million USDC
-  );
-  await mintTx.wait();
-  console.log(`   ✅ Minted 1,000,000 USDC to ${signer.address}\n`);
-
-  // Deploy DistributionManager
-  console.log("2️⃣  Deploying DistributionManager...");
-  const DistributionManager = await ethers.getContractFactory(
-    "DistributionManager",
-    signer
-  );
-  const distributionManager = await DistributionManager.deploy();
-  await distributionManager.deployed();
-  console.log(`   ✅ DistributionManager: ${distributionManager.address}\n`);
-
-  // Deploy VestingScheduleManager
-  console.log("3️⃣  Deploying VestingScheduleManager...");
-  const VestingScheduleManager = await ethers.getContractFactory(
-    "VestingScheduleManager",
-    signer
-  );
-  const vestingScheduleManager = await VestingScheduleManager.deploy();
-  await vestingScheduleManager.deployed();
-  console.log(`   ✅ VestingScheduleManager: ${vestingScheduleManager.address}\n`);
-
-  // Deploy InvestmentClassRegistry
-  console.log("4️⃣  Deploying InvestmentClassRegistry...");
-  const InvestmentClassRegistry = await ethers.getContractFactory(
-    "InvestmentClassRegistry",
-    signer
-  );
-  const investmentClassRegistry = await InvestmentClassRegistry.deploy();
-  await investmentClassRegistry.deployed();
-  console.log(`   ✅ InvestmentClassRegistry: ${investmentClassRegistry.address}\n`);
-
-  const addresses: DeploymentAddresses = {
-    mockUSDC: mockUSDC.address,
-    distributionManager: distributionManager.address,
-    vestingScheduleManager: vestingScheduleManager.address,
-    investmentClassRegistry: investmentClassRegistry.address,
-  };
-
-  // Save addresses to file
-  const fs = require("fs");
-  const path = require("path");
-
-  const outputPath = path.join(
-    __dirname,
-    "../frontend/src/config/contracts.local.json"
-  );
-  const outputDir = path.dirname(outputPath);
-
-  if (!fs.existsSync(outputDir)) {
-    fs.mkdirSync(outputDir, { recursive: true });
+  const provider = new JsonRpcProvider(ANVIL_RPC);
+  const network = await provider.getNetwork();
+  if (Number(network.chainId) !== ANVIL_CHAIN_ID) {
+    throw new Error(`Chain ID ${network.chainId}. Se esperaba ${ANVIL_CHAIN_ID}. ¿Anvil está corriendo?`);
   }
 
-  fs.writeFileSync(
-    outputPath,
-    JSON.stringify(
-      {
-        chainId: ANVIL_CHAIN_ID,
-        rpc: ANVIL_RPC,
-        deployer: signer.address,
-        contracts: addresses,
-        deployedAt: new Date().toISOString(),
-      },
-      null,
-      2
-    )
-  );
+  const signer = new Wallet(PRIVATE_KEY, provider);
+  const balance = await provider.getBalance(signer.address);
 
-  console.log("📄 Deployment addresses saved to:\n");
+  console.log("Conectado a Anvil");
+  console.log(`Deployer: ${signer.address}`);
+  console.log(`Balance: ${formatEther(balance)} ETH\n`);
+
+  const addresses = {} as DeploymentAddresses;
+  let nonce = await provider.getTransactionCount(signer.address);
+
+  for (const contract of CONTRACTS) {
+    const contractName = CONTRACT_NAMES[contract.name];
+    console.log(`Desplegando ${contractName}...`);
+    const artifact = loadArtifact(contract.file, contractName);
+    const factory = new ContractFactory(artifact.abi, artifact.bytecode.object, signer);
+    const deployed = await factory.deploy({ nonce });
+    await deployed.waitForDeployment();
+    nonce += 1;
+    addresses[contract.name] = await deployed.getAddress();
+    console.log(`   ${contractName}: ${addresses[contract.name]}\n`);
+  }
+
+  console.log("Minteando 1.000.000 USDC de prueba...");
+  const usdcArtifact = loadArtifact("MockUSDC", "MockUSDC");
+  const usdc = new Contract(addresses.mockUSDC, usdcArtifact.abi, signer);
+  const mintTx = await usdc.mint(signer.address, parseUnits("1000000", 6), { nonce });
+  await mintTx.wait();
+  console.log(`   Mint listo para ${signer.address}\n`);
+
+  const output = {
+    chainId: ANVIL_CHAIN_ID,
+    rpc: "http://localhost:8545",
+    deployer: signer.address,
+    contracts: addresses,
+    deployedAt: new Date().toISOString(),
+  };
+
+  const outputPath = path.join(__dirname, "../frontend/public/config/contracts.local.json");
+  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+  fs.writeFileSync(outputPath, JSON.stringify(output, null, 2));
+
+  console.log("Direcciones guardadas en:");
   console.log(`   ${outputPath}\n`);
-
-  console.log("✅ All contracts deployed successfully!\n");
-  console.log("═══════════════════════════════════════════════════════════");
-  console.log("📋 CONTRACT ADDRESSES:");
-  console.log("═══════════════════════════════════════════════════════════");
-  console.log(`MockUSDC:                ${mockUSDC.address}`);
-  console.log(`DistributionManager:     ${distributionManager.address}`);
-  console.log(`VestingScheduleManager:  ${vestingScheduleManager.address}`);
-  console.log(`InvestmentClassRegistry: ${investmentClassRegistry.address}`);
-  console.log("═══════════════════════════════════════════════════════════\n");
-
-  console.log("🎯 NEXT STEPS:");
-  console.log("1. Start Anvil in another terminal:");
-  console.log("   $ anvil --host 0.0.0.0\n");
-  console.log("2. Start the frontend:");
-  console.log("   $ cd frontend && npm run dev\n");
-  console.log("3. Open browser:");
-  console.log("   $ http://localhost:3000\n");
-  console.log("4. Connect MetaMask to:");
-  console.log("   $ http://localhost:8545 (Anvil)\n");
+  console.log("Contratos:");
+  console.log(`MockUSDC:                ${addresses.mockUSDC}`);
+  console.log(`DistributionManager:     ${addresses.distributionManager}`);
+  console.log(`VestingScheduleManager:  ${addresses.vestingScheduleManager}`);
+  console.log(`InvestmentClassRegistry: ${addresses.investmentClassRegistry}\n`);
+  console.log("Siguiente paso: cd frontend && npm run dev");
 
   return addresses;
 }
 
-// Run deployment
 deploy()
   .then(() => {
-    console.log("✨ Deployment complete!");
     process.exit(0);
   })
-  .catch((error) => {
-    console.error("❌ Deployment failed:", error);
+  .catch((error: unknown) => {
+    console.error("Deploy falló:", error);
     process.exit(1);
   });
