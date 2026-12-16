@@ -1,14 +1,17 @@
 /**
  * @title Root Layout
- * @dev Main layout component for the application
+ * @dev Main layout component with RoleProvider and Navbar
  */
 
 import type { Metadata } from "next";
 import "./globals.css";
+import { RoleProvider } from "@/contexts/RoleContext";
+import { Navbar } from "@/components/Navbar";
 
 export const metadata: Metadata = {
-  title: "FideiToken - ERC-3643 Security Token",
-  description: "Manage token distributions, vesting schedules, and investment classes",
+  title: "FideiToken - Plataforma de Tokens de Seguridad",
+  description: "Gestiona distribuciones de tokens, cronogramas de desbloqueo y clases de inversión",
+  language: "es",
 };
 
 export default function RootLayout({
@@ -17,8 +20,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className="bg-slate-900 text-white">{children}</body>
+    <html lang="es">
+      <body className="bg-background text-foreground">
+        <RoleProvider>
+          <Navbar />
+          <main>{children}</main>
+        </RoleProvider>
+      </body>
     </html>
   );
 }

@@ -1,10 +1,12 @@
 /**
  * @title Home Page
- * @dev Main dashboard page
+ * @dev Dashboard homepage
  */
+
+"use client";
 
 import { Dashboard } from "@/components/Dashboard";
 
-export default function Home() {
+export default function HomePage() {
   return <Dashboard />;
 }

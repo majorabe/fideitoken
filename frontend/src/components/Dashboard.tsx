@@ -1,16 +1,19 @@
 /**
  * @title Componente Dashboard
- * @dev Panel principal mostrando estado de billetera, saldos y contratos
+ * @dev Panel principal mostrando estado de billetera y acceso a features
  */
 
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useWeb3 } from "@/hooks/useWeb3";
+import { useRole } from "@/contexts/RoleContext";
 import { formatAddress, formatBalance } from "@/utils/formatting";
 
 export function Dashboard() {
-  const { user, provider, signer, contracts, connectWallet, disconnectWallet, addAnvilNetwork } = useWeb3();
+  const { user, provider, contracts, connectWallet } = useWeb3();
+  const roleState = useRole();
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -19,35 +22,6 @@ export function Dashboard() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* Navegación */}
-      <nav className="bg-white border-b border-secondary shadow-primary-sm sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
-          <div className="flex items-center gap-2">
-            <div className="w-10 h-10 bg-gradient-to-br from-primary-800 to-primary-600 rounded-custom flex items-center justify-center">
-              <span className="text-white font-poppins font-bold">FT</span>
-            </div>
-            <span className="text-xl font-poppins font-bold text-foreground">FideiToken</span>
-          </div>
-          <div>
-            {!user.isConnected ? (
-              <button
-                onClick={connectWallet}
-                className="btn-primary text-sm"
-              >
-                Conectar Billetera
-              </button>
-            ) : (
-              <button
-                onClick={disconnectWallet}
-                className="btn-secondary text-sm"
-              >
-                Desconectar
-              </button>
-            )}
-          </div>
-        </div>
-      </nav>
-
       {/* Contenido Principal */}
       <div className="max-w-7xl mx-auto px-6 py-12">
         {/* Sección Hero */}
@@ -81,6 +55,18 @@ export function Dashboard() {
                   <p className="text-sm text-primary-500 mb-1">Saldo (ETH)</p>
                   <p className="text-2xl font-bold text-primary-800">{formatBalance(user.balance)}</p>
                 </div>
+                {!roleState.isLoading && (
+                  <div>
+                    <p className="text-sm text-primary-500 mb-1">Rol</p>
+                    <p className="text-sm font-semibold text-foreground capitalize">
+                      {roleState.role === 0 ? "Usuario" : 
+                       roleState.role === 1 ? "Gestor Distribuciones" :
+                       roleState.role === 2 ? "Gestor Vesting" :
+                       roleState.role === 3 ? "Administrador" :
+                       "Propietario"}
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -107,12 +93,6 @@ export function Dashboard() {
                       <span className="w-2 h-2 bg-yellow-500 rounded-full"></span>
                       <span className="text-sm font-semibold text-foreground">Cadena {user.chainId}</span>
                     </div>
-                    <button
-                      onClick={addAnvilNetwork}
-                      className="btn-secondary w-full text-xs mt-2"
-                    >
-                      Agregar Red Anvil
-                    </button>
                   </>
                 )}
               </div>
@@ -178,36 +158,65 @@ export function Dashboard() {
           </div>
         )}
 
-        {/* Grid de Características */}
-        <div className="mb-12">
-          <h2 className="text-2xl font-poppins font-bold mb-6 text-foreground">Características de la Plataforma</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <FeatureCard
-              title="Gestor de Distribuciones"
-              description="Crear y gestionar distribuciones de tokens"
-              icon="📊"
-              enabled={user.isConnected}
-            />
-            <FeatureCard
-              title="Cronograma de Desbloqueo"
-              description="Seguir el progreso de desbloqueo de tokens"
-              icon="⏳"
-              enabled={user.isConnected}
-            />
-            <FeatureCard
-              title="Clases de Inversión"
-              description="Gestionar clasificaciones de activos"
-              icon="🏦"
-              enabled={user.isConnected}
-            />
-            <FeatureCard
-              title="Reclamaciones de Inversores"
-              description="Procesar reclamaciones de distribuciones"
-              icon="💰"
-              enabled={user.isConnected}
-            />
+        {/* Grid de Características - Inversores */}
+        {user.isConnected && !roleState.isAdmin && (
+          <div className="mb-12">
+            <h2 className="text-2xl font-poppins font-bold mb-6 text-foreground">Mi Panel de Inversión</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <FeatureCardLink
+                title="Distribuciones"
+                description="Ver y reclamar distribuciones"
+                icon="📊"
+                href="/distributions"
+              />
+              <FeatureCardLink
+                title="Cronograma de Desbloqueo"
+                description="Seguir progreso de desbloqueo"
+                icon="⏳"
+                href="/vesting"
+              />
+              <FeatureCardLink
+                title="Clases de Inversión"
+                description="Explorar clases disponibles"
+                icon="🏦"
+                href="/classes"
+              />
+            </div>
           </div>
-        </div>
+        )}
+
+        {/* Grid de Características - Admin */}
+        {user.isConnected && roleState.isAdmin && (
+          <div className="mb-12">
+            <h2 className="text-2xl font-poppins font-bold mb-6 text-foreground">Panel de Administración</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <FeatureCardLink
+                title="Gestionar Distribuciones"
+                description="Crear distribuciones"
+                icon="📊"
+                href="/admin/distributions"
+              />
+              <FeatureCardLink
+                title="Gestionar Desbloqueos"
+                description="Configurar vesting"
+                icon="⏰"
+                href="/admin/vesting"
+              />
+              <FeatureCardLink
+                title="Gestionar Clases"
+                description="Administrar clases"
+                icon="🏛️"
+                href="/admin/classes"
+              />
+              <FeatureCardLink
+                title="Cumplimiento"
+                description="Reglas normativas"
+                icon="🛡️"
+                href="/admin/compliance"
+              />
+            </div>
+          </div>
+        )}
 
         {/* Sección de Información */}
         <div className="card-clean border-l-4 border-l-primary-800 bg-primary-50">
@@ -249,24 +258,28 @@ export function Dashboard() {
 }
 
 /**
- * Componente de Tarjeta de Características
+ * Componente de Tarjeta de Características Enlazable
  */
-interface FeatureCardProps {
+interface FeatureCardLinkProps {
   title: string;
   description: string;
   icon: string;
-  enabled: boolean;
+  href: string;
 }
 
-function FeatureCard({ title, description, icon, enabled }: FeatureCardProps) {
+function FeatureCardLink({ title, description, icon, href }: FeatureCardLinkProps) {
   return (
-    <div className={`card-clean text-center ${!enabled && "opacity-50"}`}>
-      <div className="text-4xl mb-3">{icon}</div>
-      <h3 className="font-poppins font-bold text-foreground mb-1">{title}</h3>
-      <p className="text-sm text-primary-500 mb-3">{description}</p>
-      {!enabled && (
-        <p className="text-xs text-primary-600 font-semibold">Conecta billetera para habilitar</p>
-      )}
-    </div>
+    <Link href={href}>
+      <div className="card-clean hover:shadow-lg transition-shadow cursor-pointer group h-full">
+        <div className="text-4xl mb-3 group-hover:scale-110 transition-transform">{icon}</div>
+        <h3 className="font-poppins font-bold text-foreground mb-1 group-hover:text-primary-600 transition-colors">
+          {title}
+        </h3>
+        <p className="text-sm text-primary-500 mb-3">{description}</p>
+        <div className="text-xs text-primary-600 font-semibold group-hover:text-primary-700">
+          Acceder →
+        </div>
+      </div>
+    </Link>
   );
 }
