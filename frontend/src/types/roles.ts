@@ -235,6 +235,14 @@ export interface ZoneAction {
 
 export const ZONE_ACTIONS: ZoneAction[] = [
   {
+    title: "Identidad",
+    detail: "Pedir el KYC de esta cartera y guardar el claim",
+    href: "/kyc",
+    zone: "cuenta",
+    permission: "canViewDashboard",
+    openedBy: "Cualquier cartera conectada",
+  },
+  {
     title: "Distribuciones",
     detail: "Ver y reclamar la parte de esta cartera",
     href: "/distributions",
@@ -257,6 +265,14 @@ export const ZONE_ACTIONS: ZoneAction[] = [
     zone: "cuenta",
     permission: "canViewClasses",
     openedBy: "Cualquier cartera conectada",
+  },
+  {
+    title: "Aprobar KYC",
+    detail: "Registrar la identidad de un inversor. El claim lo confirma su cartera",
+    href: "/admin/kyc",
+    zone: "admin",
+    permission: "canManageIdentities",
+    openedBy: "Administrador o propietario",
   },
   {
     title: "Crear distribuciones",

@@ -11,6 +11,8 @@
 import { Contract, ContractFactory, JsonRpcProvider, Wallet, formatEther, parseUnits } from "ethers";
 import * as fs from "fs";
 import * as path from "path";
+import { deployTrex, TrexDeployment } from "./deploy-trex";
+import { grantStaffRoles } from "./grant-staff-account";
 
 const ANVIL_RPC = "http://127.0.0.1:8545";
 const ANVIL_CHAIN_ID = 31337;
@@ -18,7 +20,7 @@ const ANVIL_CHAIN_ID = 31337;
 // Cuenta #0 de Anvil. Solo para desarrollo local.
 const PRIVATE_KEY = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
 
-interface DeploymentAddresses {
+interface DeploymentAddresses extends TrexDeployment {
   accessControl: string;
   mockUSDC: string;
   distributionManager: string;
@@ -31,7 +33,9 @@ interface ForgeArtifact {
   bytecode: { object: string };
 }
 
-const CONTRACTS: Array<{ file: string; name: keyof DeploymentAddresses; requiresArg?: boolean }> = [
+type AppContract = "accessControl" | "mockUSDC" | "distributionManager" | "vestingScheduleManager" | "investmentClassRegistry";
+
+const CONTRACTS: Array<{ file: string; name: AppContract; requiresArg?: boolean }> = [
   { file: "AccessControl", name: "accessControl", requiresArg: true },
   { file: "MockUSDC", name: "mockUSDC" },
   { file: "DistributionManager", name: "distributionManager" },
@@ -39,7 +43,7 @@ const CONTRACTS: Array<{ file: string; name: keyof DeploymentAddresses; requires
   { file: "InvestmentClass", name: "investmentClassRegistry" },
 ];
 
-const CONTRACT_NAMES: Record<keyof DeploymentAddresses, string> = {
+const CONTRACT_NAMES: Record<AppContract, string> = {
   accessControl: "FideiTokenAccessControl",
   mockUSDC: "MockUSDC",
   distributionManager: "DistributionManager",
@@ -101,6 +105,17 @@ async function deploy(): Promise<DeploymentAddresses> {
   await mintTx.wait();
   console.log(`   Mint listo para ${signer.address}\n`);
 
+  const trex = await deployTrex(new Wallet(PRIVATE_KEY, provider));
+  Object.assign(addresses, trex);
+
+  console.log("Rol de la cuenta 1 (admin que firma con MetaMask)...");
+  await grantStaffRoles({
+    accessControl: addresses.accessControl,
+    token: addresses.token,
+    identityRegistry: addresses.identityRegistry,
+  });
+  console.log("");
+
   const output = {
     chainId: ANVIL_CHAIN_ID,
     rpc: "http://localhost:8545",
@@ -120,7 +135,11 @@ async function deploy(): Promise<DeploymentAddresses> {
   console.log(`MockUSDC:                ${addresses.mockUSDC}`);
   console.log(`DistributionManager:     ${addresses.distributionManager}`);
   console.log(`VestingScheduleManager:  ${addresses.vestingScheduleManager}`);
-  console.log(`InvestmentClassRegistry: ${addresses.investmentClassRegistry}\n`);
+  console.log(`InvestmentClassRegistry: ${addresses.investmentClassRegistry}`);
+  console.log(`Token:                   ${addresses.token}`);
+  console.log(`IdentityRegistry:        ${addresses.identityRegistry}`);
+  console.log(`ClaimIssuer:             ${addresses.claimIssuer}`);
+  console.log(`Clave de firma KYC:      ${addresses.kycSigningKey}\n`);
   console.log("Próximos pasos:");
   console.log("1. cd frontend && npm install");
   console.log("2. npm run dev");

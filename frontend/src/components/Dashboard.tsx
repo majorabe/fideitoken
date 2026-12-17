@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useWeb3 } from "@/hooks/useWeb3";
 import { useRole } from "@/contexts/RoleContext";
 import { formatAddress, formatBalance } from "@/utils/formatting";
+import { WalletConnectButtons, WalletMark, walletLabel } from "@/components/WalletMark";
 import {
   ROLE_BADGE_COLORS,
   ROLE_CAN,
@@ -49,7 +50,7 @@ const ROLE_ORDER: UserRole[] = [
 ];
 
 export function Dashboard() {
-  const { user, contracts, connectWallet } = useWeb3();
+  const { user, contracts } = useWeb3();
   const roleState = useRole();
   const anvilNote =
     user.address && user.chainId === 31337
@@ -105,7 +106,13 @@ export function Dashboard() {
                 )}
               </div>
               <div className="text-sm space-y-1 md:text-right">
-                <p className="font-mono font-semibold">{formatAddress(user.address)}</p>
+                <p className="text-xs text-primary-600 font-semibold">
+                  {walletLabel(user.walletKind, user.walletName)}
+                </p>
+                <p className="inline-flex items-center gap-1.5 font-mono font-semibold md:justify-end">
+                  <WalletMark kind={user.walletKind} />
+                  {formatAddress(user.address)}
+                </p>
                 <p className="text-primary-600">{formatBalance(user.balance)} ETH</p>
                 <p className="text-primary-600">
                   {user.chainId === 31337 ? "Anvil local · 31337" : `Cadena ${user.chainId}`}
@@ -117,7 +124,7 @@ export function Dashboard() {
                 {anvilNote}
                 {user.address?.toLowerCase() !==
                   "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266" &&
-                  " Para ver a la propietaria, cambiá en MetaMask a la cuenta 0 (0xf39F…2266)."}
+                  " Para ver a la propietaria, cambiá en la cartera a la cuenta 0 (0xf39F…2266)."}
               </p>
             )}
           </section>
@@ -128,9 +135,9 @@ export function Dashboard() {
               Al conectar, esta pantalla marca tu rol y separa las acciones de tu cuenta de las
               de administración. Abajo están los cinco roles, aunque todavía no haya cartera.
             </p>
-            <button onClick={connectWallet} className="btn-primary">
-              Conectar MetaMask
-            </button>
+            <div className="flex justify-center">
+              <WalletConnectButtons />
+            </div>
           </div>
         )}
 

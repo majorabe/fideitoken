@@ -1,66 +1,45 @@
-## Foundry
+# FideiToken
 
-**Foundry is a blazing fast, portable and modular toolkit for Ethereum application development written in Rust.**
+Certificados de participación de un fideicomiso, tokenizados con ERC-3643 (T-REX). El inversor entra con una wallet propia. El KYC queda fuera de la cadena. En la cadena solo entra un sello firmado por la plataforma. Sin ese sello, el token no se mueve.
 
-Foundry consists of:
+La arquitectura de trabajo es este recorrido. El detalle, y qué parte ya corre en la prueba local, está en [docs/DECISIONES.md](docs/DECISIONES.md). El estándar está en [docs/GUIA.md](docs/GUIA.md).
 
-- **Forge**: Ethereum testing framework (like Truffle, Hardhat and DappTools).
-- **Cast**: Swiss army knife for interacting with EVM smart contracts, sending transactions and getting chain data.
-- **Anvil**: Local Ethereum node, akin to Ganache, Hardhat Network.
-- **Chisel**: Fast, utilitarian, and verbose solidity REPL.
+![Recorrido del inversor en T-REX: KYC fuera de la cadena, sello e identidad dentro](docs/flujo-trex-inversor.png)
 
-## Documentation
+## Fuera de la blockchain
 
-https://book.getfoundry.sh/
+1. **Inversor.** Entra a la plataforma. En producción, con su email.
+2. **Wallet embebida.** Se crea sola. La clave es del inversor. En producción ese lugar lo ocupa Privy (u otro adaptador que deje exportar la clave). MetaMask y Rabby quedan para quien ya maneja su cartera.
+3. **KYC.** DNI, prueba de vida y origen de fondos se guardan en una base privada de la plataforma. No se suben a la cadena.
+4. **La plataforma firma.** Como Trusted Issuer escribe un claim que solo dice «KYC aprobado». La clave que firma no es la cuenta que despliega el token.
 
-## Usage
+## En la blockchain
 
-### Build
+5. **ONCHAINID.** Una identidad por inversor. Guarda el claim y las claves. No guarda el documento.
+6. **Identity Registry.** Ata la wallet a esa identidad. Es la lista de quien puede tener el token.
+7. **Token T-REX.** En cada mint y cada transferencia pregunta si el receptor está verificado.
+8. **Compliance.** Aplica los límites de la oferta: país, tope de tenencia, cupo de inversores. Si el registro dice que sí y el compliance dice que no, la operación se rechaza igual.
+9. **Agente.** Si el inversor pierde la wallet, repite el KYC y un agente mueve el saldo a una wallet nueva de la misma identidad (`recoveryAddress`).
 
-```shell
-$ forge build
-```
+La red de destino es Polygon. En esta prueba la misma suite corre en Anvil.
 
-### Test
+## Cómo levantarla
 
-```shell
-$ forge test
-```
-
-### Format
+Tres terminales, desde la raíz del repo.
 
 ```shell
-$ forge fmt
+anvil --host 0.0.0.0
 ```
-
-### Gas Snapshots
 
 ```shell
-$ forge snapshot
+forge build
+npx ts-node scripts/deploy-local.ts
 ```
-
-### Anvil
 
 ```shell
-$ anvil
+cd frontend
+npm install
+npm run dev
 ```
 
-### Deploy
-
-```shell
-$ forge script script/Counter.s.sol:CounterScript --rpc-url <your_rpc_url> --private-key <your_private_key>
-```
-
-### Cast
-
-```shell
-$ cast <subcommand>
-```
-
-### Help
-
-```shell
-$ forge --help
-$ anvil --help
-$ cast --help
-```
+La web queda en http://localhost:3000. La pantalla de identidad está en `/kyc`.

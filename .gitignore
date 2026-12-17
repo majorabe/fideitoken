@@ -28,6 +28,10 @@ coverage/
 # Direcciones del último deploy en Anvil. Las regenera scripts/deploy-local.ts
 frontend/public/config/contracts.local.json
 
+# Login local: la base guarda la clave de prueba cifrada.
+frontend/prisma/dev.db
+frontend/prisma/dev.db-journal
+
 # Notas locales del agente
 .claude/
 

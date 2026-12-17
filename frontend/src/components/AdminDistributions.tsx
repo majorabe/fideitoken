@@ -10,7 +10,7 @@ import { useWeb3 } from "@/hooks/useWeb3";
 import { formatBalance, formatUSDC, formatDate } from "@/utils/formatting";
 import { DistributionInfo } from "@/types/contracts";
 
-export function AdminDistributions() {
+export function AdminDistributions({ token }: { token?: string }) {
   const { user, provider, signer, contracts } = useWeb3();
   const [distributions, setDistributions] = useState<DistributionInfo[]>([]);
   const [loading, setLoading] = useState(true);
@@ -20,7 +20,7 @@ export function AdminDistributions() {
   const [formData, setFormData] = useState({
     name: "",
     totalAmount: "",
-    tokenContracts: "",
+    tokenContracts: token ?? "",
   });
 
   useEffect(() => {
@@ -51,8 +51,8 @@ export function AdminDistributions() {
 
     try {
       setError(null);
-      console.log("Creando distribución:", formData);
-      setFormData({ name: "", totalAmount: "", tokenContracts: "" });
+      console.log("Creando distribución:", { ...formData, tokenContracts: token ?? formData.tokenContracts });
+      setFormData({ name: "", totalAmount: "", tokenContracts: token ?? "" });
       setShowCreateForm(false);
       await loadDistributions();
     } catch (err) {
@@ -61,6 +61,15 @@ export function AdminDistributions() {
   };
 
   if (!user.isConnected) {
+    if (token) {
+      return (
+        <div className="card-clean">
+          <h2 className="font-poppins text-xl font-bold">Distribuciones</h2>
+          <p className="mt-2 break-all font-mono text-sm text-slate-600">{token}</p>
+          <p className="mt-4 text-slate-700">Conectá la cuenta 1 para crear una distribución de este fideicomiso.</p>
+        </div>
+      );
+    }
     return (
       <div className="min-h-screen bg-background text-foreground">
         <div className="max-w-6xl mx-auto px-6 py-16">
@@ -73,14 +82,25 @@ export function AdminDistributions() {
     );
   }
 
+  const marco = token ? "" : "min-h-screen bg-background text-foreground";
+  const contenido = token ? "" : "max-w-6xl mx-auto px-6 py-12";
+
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <div className="max-w-6xl mx-auto px-6 py-12">
-        {/* Encabezado */}
+    <div className={marco}>
+      <div className={contenido}>
         <div className="flex justify-between items-center mb-8">
           <div>
-            <h1 className="text-4xl font-poppins font-bold mb-2">Gestor de Distribuciones</h1>
-            <p className="text-primary-500">Crear y gestionar distribuciones de tokens</p>
+            {token ? (
+              <>
+                <h2 className="font-poppins text-xl font-bold">Distribuciones de este fideicomiso</h2>
+                <p className="mt-1 break-all font-mono text-sm text-slate-600">{token}</p>
+              </>
+            ) : (
+              <>
+                <h1 className="text-4xl font-poppins font-bold mb-2">Gestor de Distribuciones</h1>
+                <p className="text-primary-500">Crear y gestionar distribuciones de tokens</p>
+              </>
+            )}
           </div>
           <button
             onClick={() => setShowCreateForm(!showCreateForm)}
@@ -130,12 +150,15 @@ export function AdminDistributions() {
 
               {/* Direcciones de Contratos */}
               <div>
-                <label className="block text-sm font-semibold text-foreground mb-2">Direcciones de Contratos de Token (separadas por coma)</label>
+                <label className="block text-sm font-semibold text-foreground mb-2">
+                  {token ? "Token de este fideicomiso" : "Direcciones de Contratos de Token (separadas por coma)"}
+                </label>
                 <textarea
-                  value={formData.tokenContracts}
+                  value={token ?? formData.tokenContracts}
                   onChange={(e) => setFormData({ ...formData, tokenContracts: e.target.value })}
                   placeholder="0x1234..., 0x5678..."
-                  rows={3}
+                  rows={token ? 2 : 3}
+                  readOnly={Boolean(token)}
                   required
                 />
               </div>

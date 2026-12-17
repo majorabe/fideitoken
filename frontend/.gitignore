@@ -18,6 +18,10 @@ node_modules/
 .env.*
 !.env.example
 
+# Base local del login. No subir claves cifradas ni tokens.
+/prisma/dev.db
+/prisma/dev.db-journal
+
 # Logs
 npm-debug.log*
 yarn-debug.log*

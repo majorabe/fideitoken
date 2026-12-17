@@ -12,7 +12,8 @@
     "test:verbose": "forge test -vv",
     "test:coverage": "forge coverage",
     "build": "forge build",
-    "clean": "forge clean"
+    "clean": "forge clean",
+    "seed:demo": "npm --prefix frontend run seed:demo"
   },
   "keywords": [
     "erc3643",

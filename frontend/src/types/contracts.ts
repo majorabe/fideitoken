@@ -104,7 +104,18 @@ export interface ContractAddresses {
   distributionManager: string;
   vestingScheduleManager: string;
   investmentClassRegistry: string;
+  accessControl?: string;
+  token?: string;
+  identityRegistry?: string;
+  trustedIssuersRegistry?: string;
+  idFactory?: string;
+  claimIssuer?: string;
+  platformKyc?: string;
+  kycDirectory?: string;
+  kycSigningKey?: string;
 }
+
+export type WalletKind = "metamask" | "rabby" | "embedded" | "other";
 
 // User State
 export interface UserState {
@@ -112,6 +123,8 @@ export interface UserState {
   balance: BigInt;
   isConnected: boolean;
   chainId: number;
+  walletKind: WalletKind | null;
+  walletName: string | null;
 }
 
 // Distribution Info

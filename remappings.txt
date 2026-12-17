@@ -1,0 +1,5 @@
+forge-std/=lib/forge-std/src/
+@openzeppelin/contracts/=node_modules/@openzeppelin/contracts/
+@openzeppelin/contracts-upgradeable/=node_modules/@openzeppelin/contracts-upgradeable/
+@onchain-id/solidity/=node_modules/@onchain-id/solidity/
+@erc3643org/erc-3643/=node_modules/@erc3643org/erc-3643/

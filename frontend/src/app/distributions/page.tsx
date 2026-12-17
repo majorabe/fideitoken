@@ -1,12 +1,5 @@
-/**
- * @title Investor Distributions
- * @dev View and claim token distributions
- */
-
-"use client";
-
-import { DistributionClaims } from "@/components/DistributionClaims";
+import { redirect } from "next/navigation";
 
 export default function DistributionsPage() {
-  return <DistributionClaims />;
+  redirect("/cuenta/distribuciones");
 }

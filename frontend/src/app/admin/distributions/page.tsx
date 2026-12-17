@@ -1,17 +1,7 @@
-/**
- * @title Admin Distributions
- * @dev Manage token distributions
- */
+import { listarFideicomisos } from "@/lib/fideicomisos";
+import { redirect } from "next/navigation";
 
-"use client";
-
-import { RoleGuard } from "@/components/RoleGuard";
-import { AdminDistributions } from "@/components/AdminDistributions";
-
-export default function AdminDistributionsPage() {
-  return (
-    <RoleGuard requiredPermissions={["canCreateDistribution"]}>
-      <AdminDistributions />
-    </RoleGuard>
-  );
+export default async function AdminDistributionsPage() {
+  const lista = await listarFideicomisos();
+  redirect(lista[0] ? `/admin/fideicomisos/${lista[0].id}?tab=distribuciones` : "/admin");
 }
