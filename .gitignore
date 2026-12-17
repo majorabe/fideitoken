@@ -21,7 +21,7 @@ out/
 cache/
 broadcast/
 forge-std/
-lib/
+/lib/
 lcov.info
 coverage/
 
