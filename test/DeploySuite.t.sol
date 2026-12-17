@@ -229,7 +229,6 @@ contract DeploySuite is Test {
 //
 // RESULTADO: Arquitectura 100% transparente, fácil de entender
 //
-// PRÓXIMAS ETAPAS:
-// - Etapa 4: Implementar módulos de compliance (Forge)
-// - Etapa 5: Implementar distribuciones (Forge)
-// - Etapa 6: Deployment real con TREXFactory en Polygon Amoy (Hardhat)
+// PRÓXIMA ETAPA:
+// - Etapa 6: desplegar la suite con TREXFactory mediante forge script
+//   (Anvil en local, o Polygon Amoy)

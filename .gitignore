@@ -1,18 +1,35 @@
-# Environment
+# Secretos y entorno. .env.example sí se versiona.
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+!**/.env.example
+*.pem
+*.key
+*.p12
+*.keystore
+UTC--*
+secrets/
+credentials.json
 
-# Dependencies
+# Dependencias
 node_modules/
 dist/
 build/
 
-# Foundry
+# Foundry. broadcast/ puede guardar la transacción firmada.
 out/
 cache/
+broadcast/
 forge-std/
 lib/
+lcov.info
+coverage/
+
+# Direcciones del último deploy en Anvil. Las regenera scripts/deploy-local.ts
+frontend/public/config/contracts.local.json
+
+# Notas locales del agente
+.claude/
 
 # IDEs
 .vscode/

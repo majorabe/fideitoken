@@ -11,7 +11,7 @@ export default function ClassesPage() {
       <div className="max-w-6xl mx-auto px-6 py-12">
         <h1 className="text-4xl font-poppins font-bold mb-2">Clases de Inversión</h1>
         <p className="text-primary-500 mb-8">
-          Explora las diferentes clases de tokens disponibles
+          Consulta de esta cartera. Registrar una clase nueva es una acción de administrador.
         </p>
 
         <div className="card-clean text-center py-12">

@@ -122,13 +122,13 @@ Address: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
 **Cuenta #1 (Admin)** - Tiene rol ADMIN después de asignar
 ```
 Private Key: 0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d
-Address: 0x70997970C51812e339D9B73B0245601fd6F9f0C6
+Address: 0x70997970C51812dc3A010C7d01b50e0d17dc79C8
 ```
 
 **Cuenta #2 (Investor)** - Usuario regular
 ```
-Private Key: 0x5de4111afa1a4b94908f83103db1fb1da02efccf412770c1a6dd10bfe5a40908
-Address: 0x3C44CdDdB6a900c5667bc5bD0cff4B09d79B2FA1
+Private Key: 0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a
+Address: 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC
 ```
 
 Para importar en MetaMask:
@@ -152,21 +152,21 @@ Para importar en MetaMask:
 ### Flujo 2: Administrador
 
 1. Cambiar en MetaMask a Cuenta #1
-2. En la terminal donde Anvil está corriendo, ejecuta (simuladamente):
-   ```
-   # Asignar rol ADMIN a Cuenta #1
-   # En una terminal nueva, podrías crear un script para esto
-   ```
-   
-   Alternativamente, usa **Hardhat Console**:
+2. En otra terminal, desde la raíz del repo, la cuenta #0 otorga ADMIN a la cuenta #1 con `cast`:
    ```bash
-   npx hardhat console --network localhost
-   
-   > const ac = await ethers.getContractAt("FideiTokenAccessControl", "0x5FbDB2315678afccB5F...")
-   > await ac.grantAdminRole("0x70997970C51812e339D9B73B0245601fd6F9f0C6", "Test admin")
-   > await ac.isAdmin("0x70997970C51812e339D9B73B0245601fd6F9f0C6")
-   true
+   cast send 0x5FbDB2315678afecb367f032d93F642f64180aa3 \
+     "grantAdminRole(address,string)" \
+     0x70997970C51812dc3A010C7d01b50e0d17dc79C8 \
+     "Test admin" \
+     --rpc-url http://127.0.0.1:8545 \
+     --private-key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
+
+   cast call 0x5FbDB2315678afecb367f032d93F642f64180aa3 \
+     "isAdmin(address)(bool)" \
+     0x70997970C51812dc3A010C7d01b50e0d17dc79C8 \
+     --rpc-url http://127.0.0.1:8545
    ```
+   La llamada de lectura tiene que devolver `true`. Si el deploy no dejó AccessControl en esa dirección, usá la de `frontend/public/config/contracts.local.json`.
 
 3. Refresca http://localhost:3000
 4. **Esperado**:
@@ -202,7 +202,7 @@ Para importar en MetaMask:
 2. Console tab
 3. Busca logs como:
    ```
-   ✅ Role loaded for 0x3C44CdDdB6a900c5667bc5bD0cff4B09d79B2FA1:
+   ✅ Role loaded for 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC:
    role: USER
    isOwner: false
    isAdmin: false

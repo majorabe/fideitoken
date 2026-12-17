@@ -56,7 +56,9 @@ export function VestingStatus() {
         {/* Encabezado */}
         <div className="mb-8">
           <h1 className="text-4xl font-poppins font-bold mb-2">Cronograma de Desbloqueo</h1>
-          <p className="text-primary-500">Seguir tu progreso de desbloqueo de tokens y cronología</p>
+          <p className="text-primary-500">
+            Datos de esta cartera. Crear un cronograma nuevo es una acción de administración.
+          </p>
         </div>
 
         {/* Mensaje de Error */}

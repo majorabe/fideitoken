@@ -72,7 +72,9 @@ export function DistributionClaims() {
         {/* Encabezado */}
         <div className="mb-8">
           <h1 className="text-4xl font-poppins font-bold mb-2">Reclamaciones de Distribuciones</h1>
-          <p className="text-primary-500">Ver y reclamar tu parte pro-rata de las distribuciones de tokens</p>
+          <p className="text-primary-500">
+            Datos de esta cartera: ver y reclamar tu parte. Crear un reparto está en administración.
+          </p>
         </div>
 
         {/* Mensaje de Error */}

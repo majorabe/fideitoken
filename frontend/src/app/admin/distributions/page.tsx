@@ -10,7 +10,7 @@ import { AdminDistributions } from "@/components/AdminDistributions";
 
 export default function AdminDistributionsPage() {
   return (
-    <RoleGuard requireAdmin>
+    <RoleGuard requiredPermissions={["canCreateDistribution"]}>
       <AdminDistributions />
     </RoleGuard>
   );

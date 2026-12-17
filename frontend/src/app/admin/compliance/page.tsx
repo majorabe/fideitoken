@@ -9,7 +9,7 @@ import { RoleGuard } from "@/components/RoleGuard";
 
 export default function AdminCompliancePage() {
   return (
-    <RoleGuard requireAdmin>
+    <RoleGuard requiredPermissions={["canManageCompliance"]}>
       <div className="min-h-screen bg-background text-foreground">
         <div className="max-w-6xl mx-auto px-6 py-12">
           <h1 className="text-4xl font-poppins font-bold mb-2">Gestión de Cumplimiento</h1>

@@ -5,6 +5,7 @@
 
 import type { Metadata } from "next";
 import "./globals.css";
+import { Web3Provider } from "@/contexts/Web3Context";
 import { RoleProvider } from "@/contexts/RoleContext";
 import { Navbar } from "@/components/Navbar";
 
@@ -22,10 +23,12 @@ export default function RootLayout({
   return (
     <html lang="es">
       <body className="bg-background text-foreground">
-        <RoleProvider>
-          <Navbar />
-          <main>{children}</main>
-        </RoleProvider>
+        <Web3Provider>
+          <RoleProvider>
+            <Navbar />
+            <main>{children}</main>
+          </RoleProvider>
+        </Web3Provider>
       </body>
     </html>
   );

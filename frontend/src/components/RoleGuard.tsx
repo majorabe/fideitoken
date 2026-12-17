@@ -7,12 +7,12 @@
 
 import { ReactNode } from "react";
 import { useRole } from "@/contexts/RoleContext";
-import { UserRole } from "@/types/roles";
+import { ROLE_LABELS, UserPermissions, UserRole } from "@/types/roles";
 
 interface RoleGuardProps {
   children: ReactNode;
   requiredRoles?: UserRole[];
-  requiredPermissions?: (keyof typeof role.permissions)[];
+  requiredPermissions?: (keyof UserPermissions)[];
   fallback?: ReactNode;
   requireAdmin?: boolean;
   requireOwner?: boolean;
@@ -108,7 +108,7 @@ export function RoleGuard({
                   No tienes el rol requerido para acceder a esta sección
                 </p>
                 <p className="text-primary-400 text-sm">
-                  Tu rol actual: {role.role}
+                  Tu rol actual: {ROLE_LABELS[role.role]}
                 </p>
               </div>
             </div>
@@ -199,7 +199,7 @@ export function OwnerOnly({ children, fallback = null }: OwnerOnlyProps) {
  * Show only if user has specific permission
  */
 interface PermissionGuardProps {
-  permission: keyof typeof role.permissions;
+  permission: keyof UserPermissions;
   children: ReactNode;
   fallback?: ReactNode;
 }

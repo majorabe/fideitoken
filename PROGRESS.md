@@ -313,7 +313,8 @@ cd /home/majorabe/proyectos/1-\ Personales/FideiToken
 # En Terminal 1
 anvil --host 0.0.0.0
 
-# En Terminal 2
+# En Terminal 2, desde la raíz del repo (no desde contracts/)
+forge build
 npx ts-node scripts/deploy-local.ts
 
 # En Terminal 3
@@ -325,14 +326,23 @@ cd frontend && npm run dev
 ### 2. Importar Cuentas en MetaMask
 - Cuenta #0 (Owner): `0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80`
 - Cuenta #1 (Admin): `0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d`
-- Cuenta #2 (User): `0x5de4111afa1a4b94908f83103db1fb1da02efccf412770c1a6dd10bfe5a40908`
+- Cuenta #2 (User): `0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a`
 
-### 3. Asignar Roles (Hardhat console)
+### 3. Asignar Roles (cast)
 ```bash
-npx hardhat console --network localhost
+# Cuenta #0 (owner) otorga ADMIN a la cuenta #1.
+# La dirección de AccessControl es la de contracts.local.json tras el deploy.
+cast send 0x5FbDB2315678afecb367f032d93F642f64180aa3 \
+  "grantAdminRole(address,string)" \
+  0x70997970C51812dc3A010C7d01b50e0d17dc79C8 \
+  "Test Admin" \
+  --rpc-url http://127.0.0.1:8545 \
+  --private-key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
 
-> const ac = await ethers.getContractAt("FideiTokenAccessControl", "0x5FbDB2315678afecb367f032d93F642f64180aa3")
-> await ac.grantAdminRole("0x70997970C51812dc3A010C7d01b50e0d17dc79C8", "Test Admin")
+cast call 0x5FbDB2315678afecb367f032d93F642f64180aa3 \
+  "isAdmin(address)(bool)" \
+  0x70997970C51812dc3A010C7d01b50e0d17dc79C8 \
+  --rpc-url http://127.0.0.1:8545
 ```
 
 ### 4. Próximas Mejoras

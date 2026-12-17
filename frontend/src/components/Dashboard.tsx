@@ -1,139 +1,132 @@
 /**
- * @title Componente Dashboard
- * @dev Panel principal mostrando estado de billetera y acceso a features
+ * Portada: separa lo de la cartera conectada de lo que cambia el sistema,
+ * y muestra qué puede hacer cada rol.
  */
 
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useWeb3 } from "@/hooks/useWeb3";
 import { useRole } from "@/contexts/RoleContext";
 import { formatAddress, formatBalance } from "@/utils/formatting";
+import {
+  ROLE_BADGE_COLORS,
+  ROLE_CAN,
+  ROLE_LABELS,
+  ROLE_OUTSIDE,
+  ROLE_SUMMARY,
+  UserPermissions,
+  UserRole,
+  ZONE_ACTIONS,
+  ZoneAction,
+} from "@/types/roles";
+
+const ANVIL_ACCOUNTS: Record<string, string> = {
+  "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266":
+    "Cuenta 0 de Anvil. Desplegó los contratos: el contrato la trata como propietaria.",
+  "0x70997970c51812dc3a010c7d01b50e0d17dc79c8":
+    "Cuenta 1 de Anvil. Sigue como usuario hasta que la propietaria le asigne un rol.",
+  "0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc":
+    "Cuenta 2 de Anvil. El contrato no le dio rol: entra como usuario.",
+  "0x90f79bf6eb2c4f870365e785982e1f101e93b906":
+    "Cuenta 3 de Anvil. El contrato no le dio rol: entra como usuario.",
+};
+
+const CONTRACT_LABELS: Record<string, string> = {
+  accessControl: "AccessControl · de aquí sale el rol",
+  mockUSDC: "USDC de prueba",
+  distributionManager: "Distribuciones",
+  vestingScheduleManager: "Vesting",
+  investmentClassRegistry: "Clases de inversión",
+};
+
+const ROLE_ORDER: UserRole[] = [
+  UserRole.USER,
+  UserRole.DISTRIBUTION_MANAGER,
+  UserRole.VESTING_MANAGER,
+  UserRole.ADMIN,
+  UserRole.OWNER,
+];
 
 export function Dashboard() {
-  const { user, provider, contracts, connectWallet } = useWeb3();
+  const { user, contracts, connectWallet } = useWeb3();
   const roleState = useRole();
-  const [isLoading, setIsLoading] = useState(true);
+  const anvilNote =
+    user.address && user.chainId === 31337
+      ? ANVIL_ACCOUNTS[user.address.toLowerCase()]
+      : undefined;
 
-  useEffect(() => {
-    setIsLoading(false);
-  }, [contracts]);
+  const accountActions = ZONE_ACTIONS.filter((action) => action.zone === "cuenta");
+  const adminActions = ZONE_ACTIONS.filter((action) => action.zone === "admin");
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* Contenido Principal */}
       <div className="max-w-7xl mx-auto px-6 py-12">
-        {/* Sección Hero */}
-        <div className="mb-16">
+        <div className="mb-10">
           <h1 className="text-4xl md:text-5xl font-poppins font-bold mb-4 text-foreground">
-            Bienvenido a <span className="bg-gradient-to-r from-primary-800 to-primary-600 bg-clip-text text-transparent">FideiToken</span>
+            Bienvenido a{" "}
+            <span className="bg-gradient-to-r from-primary-800 to-primary-600 bg-clip-text text-transparent">
+              FideiToken
+            </span>
           </h1>
-          <p className="text-lg text-primary-500 font-dm-sans max-w-2xl">
-            Gestiona distribuciones de tokens, cronogramas de desbloqueo y clases de inversión
-            con nuestra plataforma segura y compliant ERC-3643.
+          <p className="text-lg text-primary-500 font-dm-sans max-w-3xl">
+            Primero ves lo de tu cartera. Después, lo que cambia datos de todos los inversores.
+            El rol sale del contrato AccessControl.
           </p>
         </div>
 
-        {/* Sección de Estado */}
-        {user.isConnected && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-            {/* Tarjeta de Cuenta */}
-            <div className="card-clean">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 bg-primary-100 rounded-custom flex items-center justify-center">
-                  <span className="text-primary-800 text-lg">👤</span>
-                </div>
-                <h3 className="font-poppins font-bold text-foreground">Cuenta</h3>
-              </div>
-              <div className="space-y-3">
-                <div>
-                  <p className="text-sm text-primary-500 mb-1">Dirección</p>
-                  <p className="font-mono text-sm font-semibold text-foreground">{formatAddress(user.address!)}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-primary-500 mb-1">Saldo (ETH)</p>
-                  <p className="text-2xl font-bold text-primary-800">{formatBalance(user.balance)}</p>
-                </div>
-                {!roleState.isLoading && (
-                  <div>
-                    <p className="text-sm text-primary-500 mb-1">Rol</p>
-                    <p className="text-sm font-semibold text-foreground capitalize">
-                      {roleState.role === 0 ? "Usuario" : 
-                       roleState.role === 1 ? "Gestor Distribuciones" :
-                       roleState.role === 2 ? "Gestor Vesting" :
-                       roleState.role === 3 ? "Administrador" :
-                       "Propietario"}
-                    </p>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Tarjeta de Red */}
-            <div className="card-clean">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 bg-primary-100 rounded-custom flex items-center justify-center">
-                  <span className="text-primary-800 text-lg">🌐</span>
-                </div>
-                <h3 className="font-poppins font-bold text-foreground">Red</h3>
-              </div>
-              <div className="space-y-3">
-                {user.chainId === 31337 ? (
-                  <>
-                    <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-                      <span className="text-sm font-semibold text-foreground">Anvil Local</span>
-                    </div>
-                    <p className="text-xs text-primary-500">ID de Cadena: 31337</p>
-                  </>
+        {user.isConnected ? (
+          <section className="card-clean mb-8">
+            <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+              <div>
+                <p className="text-xs uppercase tracking-wide text-primary-500 font-semibold mb-2">
+                  Esta cartera
+                </p>
+                {roleState.isLoading ? (
+                  <p className="font-poppins font-bold text-xl">Leyendo el rol en el contrato…</p>
+                ) : roleState.error ? (
+                  <p className="font-poppins font-bold text-xl text-red-700">
+                    No se pudo leer el rol
+                  </p>
                 ) : (
-                  <>
-                    <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 bg-yellow-500 rounded-full"></span>
-                      <span className="text-sm font-semibold text-foreground">Cadena {user.chainId}</span>
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-
-            {/* Tarjeta de Estado */}
-            <div className="card-clean">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 bg-primary-100 rounded-custom flex items-center justify-center">
-                  <span className="text-primary-800 text-lg">✓</span>
-                </div>
-                <h3 className="font-poppins font-bold text-foreground">Estado</h3>
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-                  <span className="text-sm text-foreground">Conectado</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-                  <span className="text-sm text-foreground">Proveedor Activo</span>
-                </div>
-                {contracts && (
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-                    <span className="text-sm text-foreground">Contratos Cargados</span>
+                  <div className="flex items-center gap-3 mb-2">
+                    <span
+                      className={`px-3 py-1 rounded-custom text-sm font-semibold ${ROLE_BADGE_COLORS[roleState.role]}`}
+                    >
+                      {ROLE_LABELS[roleState.role]}
+                    </span>
                   </div>
                 )}
+                {!roleState.isLoading && !roleState.error && (
+                  <p className="text-primary-700 max-w-2xl">{ROLE_SUMMARY[roleState.role]}</p>
+                )}
+                {roleState.error && (
+                  <p className="text-sm text-red-700 mt-2">{roleState.error}</p>
+                )}
+              </div>
+              <div className="text-sm space-y-1 md:text-right">
+                <p className="font-mono font-semibold">{formatAddress(user.address)}</p>
+                <p className="text-primary-600">{formatBalance(user.balance)} ETH</p>
+                <p className="text-primary-600">
+                  {user.chainId === 31337 ? "Anvil local · 31337" : `Cadena ${user.chainId}`}
+                </p>
               </div>
             </div>
-          </div>
-        )}
-
-        {/* Estado sin Conectar */}
-        {!user.isConnected && (
-          <div className="card-clean text-center py-16 mb-12">
-            <div className="text-5xl mb-4">🔐</div>
-            <h2 className="text-2xl font-poppins font-bold mb-3 text-foreground">Conecta tu Billetera</h2>
-            <p className="text-primary-500 mb-6 max-w-md mx-auto">
-              Conecta MetaMask para acceder a todas las características de FideiToken e interactuar
-              con tus distribuciones y cronogramas de desbloqueo.
+            {anvilNote && (
+              <p className="mt-4 text-sm text-primary-700 bg-primary-50 rounded-custom px-4 py-3">
+                {anvilNote}
+                {user.address?.toLowerCase() !==
+                  "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266" &&
+                  " Para ver a la propietaria, cambiá en MetaMask a la cuenta 0 (0xf39F…2266)."}
+              </p>
+            )}
+          </section>
+        ) : (
+          <div className="card-clean text-center py-12 mb-8">
+            <h2 className="text-2xl font-poppins font-bold mb-3">Conectá la cartera</h2>
+            <p className="text-primary-500 mb-6 max-w-xl mx-auto">
+              Al conectar, esta pantalla marca tu rol y separa las acciones de tu cuenta de las
+              de administración. Abajo están los cinco roles, aunque todavía no haya cartera.
             </p>
             <button onClick={connectWallet} className="btn-primary">
               Conectar MetaMask
@@ -141,145 +134,151 @@ export function Dashboard() {
           </div>
         )}
 
-        {/* Sección de Contratos */}
+        {user.isConnected && !roleState.isLoading && !roleState.error && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-10">
+            <ActionColumn
+              title="De tu cuenta"
+              subtitle="Consultás y reclamás lo de esta cartera. No modifica reglas ni crea emisiones."
+              actions={accountActions}
+              permissions={roleState.permissions}
+            />
+            <ActionColumn
+              title="De administración"
+              subtitle="Estas acciones cambian datos que ven todos los inversores."
+              actions={adminActions}
+              permissions={roleState.permissions}
+            />
+          </div>
+        )}
+
+        <section className="mb-10">
+          <h2 className="text-2xl font-poppins font-bold mb-2">Los cinco roles</h2>
+          <p className="text-primary-500 mb-6">
+            El resaltado es el de la cartera conectada. El contrato devuelve un solo rol principal.
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {ROLE_ORDER.map((role) => {
+              const current = user.isConnected && !roleState.isLoading && roleState.role === role;
+              return (
+                <article
+                  key={role}
+                  className={`card-clean ${current ? "border-primary-600 ring-2 ring-primary-200" : ""}`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <span className={`px-3 py-1 rounded-custom text-sm font-semibold ${ROLE_BADGE_COLORS[role]}`}>
+                      {ROLE_LABELS[role]}
+                    </span>
+                    {current && (
+                      <span className="text-xs font-semibold text-primary-700">Tu rol</span>
+                    )}
+                  </div>
+                  <p className="text-sm text-primary-700 mb-4">{ROLE_SUMMARY[role]}</p>
+                  <p className="text-xs uppercase tracking-wide text-primary-500 font-semibold mb-2">
+                    Puede
+                  </p>
+                  <ul className="text-sm space-y-1 mb-4">
+                    {ROLE_CAN[role].map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                  {ROLE_OUTSIDE[role].length > 0 && (
+                    <>
+                      <p className="text-xs uppercase tracking-wide text-primary-500 font-semibold mb-2">
+                        Queda fuera
+                      </p>
+                      <ul className="text-sm text-primary-600 space-y-1">
+                        {ROLE_OUTSIDE[role].map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
         {contracts && (
-          <div className="mb-12">
-            <h2 className="text-2xl font-poppins font-bold mb-6 text-foreground">Contratos Desplegados</h2>
+          <section className="mb-10">
+            <h2 className="text-2xl font-poppins font-bold mb-2">Contratos de la red</h2>
+            <p className="text-primary-500 mb-6">
+              Las mismas direcciones para todos los roles. No son datos de una cartera ni un permiso.
+            </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {Object.entries(contracts).map(([name, address]) => (
                 <div key={name} className="card-clean">
                   <p className="text-xs uppercase text-primary-600 font-semibold mb-2 font-poppins">
-                    {name.replace(/([A-Z])/g, " $1").trim()}
+                    {CONTRACT_LABELS[name] ?? name}
                   </p>
                   <p className="font-mono text-sm text-primary-800 break-all">{address}</p>
                 </div>
               ))}
             </div>
-          </div>
+          </section>
         )}
-
-        {/* Grid de Características - Inversores */}
-        {user.isConnected && !roleState.isAdmin && (
-          <div className="mb-12">
-            <h2 className="text-2xl font-poppins font-bold mb-6 text-foreground">Mi Panel de Inversión</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <FeatureCardLink
-                title="Distribuciones"
-                description="Ver y reclamar distribuciones"
-                icon="📊"
-                href="/distributions"
-              />
-              <FeatureCardLink
-                title="Cronograma de Desbloqueo"
-                description="Seguir progreso de desbloqueo"
-                icon="⏳"
-                href="/vesting"
-              />
-              <FeatureCardLink
-                title="Clases de Inversión"
-                description="Explorar clases disponibles"
-                icon="🏦"
-                href="/classes"
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Grid de Características - Admin */}
-        {user.isConnected && roleState.isAdmin && (
-          <div className="mb-12">
-            <h2 className="text-2xl font-poppins font-bold mb-6 text-foreground">Panel de Administración</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              <FeatureCardLink
-                title="Gestionar Distribuciones"
-                description="Crear distribuciones"
-                icon="📊"
-                href="/admin/distributions"
-              />
-              <FeatureCardLink
-                title="Gestionar Desbloqueos"
-                description="Configurar vesting"
-                icon="⏰"
-                href="/admin/vesting"
-              />
-              <FeatureCardLink
-                title="Gestionar Clases"
-                description="Administrar clases"
-                icon="🏛️"
-                href="/admin/classes"
-              />
-              <FeatureCardLink
-                title="Cumplimiento"
-                description="Reglas normativas"
-                icon="🛡️"
-                href="/admin/compliance"
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Sección de Información */}
-        <div className="card-clean border-l-4 border-l-primary-800 bg-primary-50">
-          <h3 className="font-poppins font-bold text-foreground mb-3">Acerca de ERC-3643</h3>
-          <p className="text-sm text-primary-700 mb-3">
-            FideiToken implementa el estándar de token de seguridad ERC-3643, proporcionando una plataforma
-            compliant y segura para gestionar activos tokenizados con controles de cumplimiento incorporados.
-          </p>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-            <div>
-              <p className="font-semibold text-foreground">Arquitectura</p>
-              <p className="text-primary-600">de 4 Capas</p>
-            </div>
-            <div>
-              <p className="font-semibold text-foreground">Controles</p>
-              <p className="text-primary-600">de Cumplimiento</p>
-            </div>
-            <div>
-              <p className="font-semibold text-foreground">Distribución</p>
-              <p className="text-primary-600">Pro-Rata</p>
-            </div>
-            <div>
-              <p className="font-semibold text-foreground">Múltiples</p>
-              <p className="text-primary-600">Tipos de Desbloqueo</p>
-            </div>
-          </div>
-        </div>
       </div>
 
-      {/* Footer */}
-      <footer className="bg-white border-t border-secondary mt-16 py-8">
+      <footer className="bg-white border-t border-secondary py-8">
         <div className="max-w-7xl mx-auto px-6 text-center text-sm text-primary-500">
-          <p>FideiToken © 2024 | Plataforma de Token de Seguridad ERC-3643</p>
-          <p className="mt-2 text-xs text-primary-400">Conectado a Red Local Anvil (31337)</p>
+          <p>FideiToken · roles leídos de AccessControl en la red conectada</p>
         </div>
       </footer>
     </div>
   );
 }
 
-/**
- * Componente de Tarjeta de Características Enlazable
- */
-interface FeatureCardLinkProps {
+function ActionColumn({
+  title,
+  subtitle,
+  actions,
+  permissions,
+}: {
   title: string;
-  description: string;
-  icon: string;
-  href: string;
-}
-
-function FeatureCardLink({ title, description, icon, href }: FeatureCardLinkProps) {
+  subtitle: string;
+  actions: ZoneAction[];
+  permissions: UserPermissions;
+}) {
   return (
-    <Link href={href}>
-      <div className="card-clean hover:shadow-lg transition-shadow cursor-pointer group h-full">
-        <div className="text-4xl mb-3 group-hover:scale-110 transition-transform">{icon}</div>
-        <h3 className="font-poppins font-bold text-foreground mb-1 group-hover:text-primary-600 transition-colors">
-          {title}
-        </h3>
-        <p className="text-sm text-primary-500 mb-3">{description}</p>
-        <div className="text-xs text-primary-600 font-semibold group-hover:text-primary-700">
-          Acceder →
-        </div>
+    <section className="card-clean h-full">
+      <h2 className="text-xl font-poppins font-bold mb-1">{title}</h2>
+      <p className="text-sm text-primary-500 mb-5">{subtitle}</p>
+      <div className="space-y-3">
+        {actions.map((action) => {
+          const open = Boolean(permissions[action.permission]);
+          if (open) {
+            return (
+              <Link key={action.href} href={action.href} className="block">
+                <div className="rounded-custom border border-primary-200 px-4 py-3 hover:border-primary-500 transition-colors">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="font-poppins font-semibold">{action.title}</p>
+                    <span className="text-xs font-semibold text-green-700 bg-green-50 px-2 py-1 rounded-custom">
+                      Abierta
+                    </span>
+                  </div>
+                  <p className="text-sm text-primary-600 mt-1">{action.detail}</p>
+                </div>
+              </Link>
+            );
+          }
+
+          return (
+            <div
+              key={action.href}
+              className="rounded-custom border border-dashed border-primary-200 px-4 py-3 bg-primary-50/40"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <p className="font-poppins font-semibold text-primary-700">{action.title}</p>
+                <span className="text-xs font-semibold text-primary-600 bg-white px-2 py-1 rounded-custom">
+                  Cerrada
+                </span>
+              </div>
+              <p className="text-sm text-primary-600 mt-1">{action.detail}</p>
+              <p className="text-xs text-primary-500 mt-2">La abre: {action.openedBy}.</p>
+            </div>
+          );
+        })}
       </div>
-    </Link>
+    </section>
   );
 }

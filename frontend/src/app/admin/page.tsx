@@ -17,7 +17,8 @@ export default function AdminPage() {
           <div className="mb-8">
             <h1 className="text-4xl font-poppins font-bold mb-2">Panel de Administración</h1>
             <p className="text-primary-500">
-              Gestiona distribuciones, desbloqueos, clases de inversión y cumplimiento normativo
+              Estas pantallas cambian datos de todos los inversores. Lo de una cartera está en
+              Distribuciones, Desbloqueo y Clases del inicio.
             </p>
           </div>
 

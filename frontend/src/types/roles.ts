@@ -166,6 +166,132 @@ export function getDefaultPermissions(role: UserRole): UserPermissions {
   }
 }
 
+export const ROLE_SUMMARY: Record<UserRole, string> = {
+  [UserRole.USER]:
+    "Ves y reclamás lo de esta cartera: distribuciones, desbloqueo y clases. No creás ni modificás nada del sistema.",
+  [UserRole.DISTRIBUTION_MANAGER]:
+    "Creás y editás distribuciones para todos los inversores. El vesting, las clases, el cumplimiento y los roles quedan fuera.",
+  [UserRole.VESTING_MANAGER]:
+    "Creás y editás cronogramas de desbloqueo. Las distribuciones, las clases, el cumplimiento y los roles quedan fuera.",
+  [UserRole.ADMIN]:
+    "Gestionás distribuciones, vesting, clases, cumplimiento y roles. La propiedad del contrato queda en el propietario.",
+  [UserRole.OWNER]:
+    "Tenés el control del contrato, incluida la transferencia de la propiedad. También podés hacer todo lo del administrador.",
+};
+
+export const ROLE_CAN: Record<UserRole, string[]> = {
+  [UserRole.USER]: [
+    "Ver distribuciones y reclamar la parte de esta cartera",
+    "Ver el cronograma de desbloqueo",
+    "Ver las clases de inversión",
+  ],
+  [UserRole.DISTRIBUTION_MANAGER]: [
+    "Ver, crear y editar distribuciones",
+    "Ver las clases de inversión",
+  ],
+  [UserRole.VESTING_MANAGER]: [
+    "Ver, crear y editar cronogramas de desbloqueo",
+    "Ver las clases de inversión",
+  ],
+  [UserRole.ADMIN]: [
+    "Crear, editar y borrar distribuciones y vesting",
+    "Gestionar clases, cumplimiento e identidades",
+    "Asignar y quitar roles",
+  ],
+  [UserRole.OWNER]: [
+    "Todo lo del administrador",
+    "Transferir la propiedad del contrato",
+  ],
+};
+
+export const ROLE_OUTSIDE: Record<UserRole, string[]> = {
+  [UserRole.USER]: [
+    "Crear o editar distribuciones, vesting o clases",
+    "Cambiar reglas de cumplimiento",
+    "Asignar roles o transferir la propiedad",
+  ],
+  [UserRole.DISTRIBUTION_MANAGER]: [
+    "Borrar una distribución",
+    "Tocar vesting, cumplimiento o identidades",
+    "Asignar roles",
+  ],
+  [UserRole.VESTING_MANAGER]: [
+    "Borrar un cronograma",
+    "Tocar distribuciones, cumplimiento o identidades",
+    "Asignar roles",
+  ],
+  [UserRole.ADMIN]: ["Transferir la propiedad del contrato"],
+  [UserRole.OWNER]: [],
+};
+
+export interface ZoneAction {
+  title: string;
+  detail: string;
+  href: string;
+  zone: "cuenta" | "admin";
+  permission: keyof UserPermissions;
+  openedBy: string;
+}
+
+export const ZONE_ACTIONS: ZoneAction[] = [
+  {
+    title: "Distribuciones",
+    detail: "Ver y reclamar la parte de esta cartera",
+    href: "/distributions",
+    zone: "cuenta",
+    permission: "canViewDistributions",
+    openedBy: "Cualquier cartera conectada",
+  },
+  {
+    title: "Desbloqueo",
+    detail: "Ver cuánto de esta cartera está liberado",
+    href: "/vesting",
+    zone: "cuenta",
+    permission: "canViewVesting",
+    openedBy: "Usuario, gestor de vesting, administrador o propietario",
+  },
+  {
+    title: "Clases",
+    detail: "Ver las clases de inversión publicadas",
+    href: "/classes",
+    zone: "cuenta",
+    permission: "canViewClasses",
+    openedBy: "Cualquier cartera conectada",
+  },
+  {
+    title: "Crear distribuciones",
+    detail: "Armar un reparto que ven todos los inversores",
+    href: "/admin/distributions",
+    zone: "admin",
+    permission: "canCreateDistribution",
+    openedBy: "Gestor de distribuciones, administrador o propietario",
+  },
+  {
+    title: "Crear desbloqueos",
+    detail: "Definir el vesting de un inversor",
+    href: "/admin/vesting",
+    zone: "admin",
+    permission: "canCreateVesting",
+    openedBy: "Gestor de vesting, administrador o propietario",
+  },
+  {
+    title: "Gestionar clases",
+    detail: "Registrar clases para todos los inversores",
+    href: "/admin/classes",
+    zone: "admin",
+    permission: "canManageClasses",
+    openedBy: "Administrador o propietario",
+  },
+  {
+    title: "Cumplimiento",
+    detail: "Reglas que aplican a todas las carteras",
+    href: "/admin/compliance",
+    zone: "admin",
+    permission: "canManageCompliance",
+    openedBy: "Administrador o propietario",
+  },
+];
+
 export function isAdministrator(role: UserRole): boolean {
   return role === UserRole.ADMIN || role === UserRole.OWNER;
 }

@@ -9,7 +9,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useWeb3 } from "@/hooks/useWeb3";
 import { useRole, useIsAdmin } from "@/contexts/RoleContext";
-import { ROLE_LABELS, ROLE_BADGE_COLORS, UserRole } from "@/types/roles";
+import { ROLE_LABELS, ROLE_BADGE_COLORS } from "@/types/roles";
 
 export function Navbar() {
   const { user, connectWallet, disconnectWallet, addAnvilNetwork } = useWeb3();
@@ -47,9 +47,11 @@ export function Navbar() {
           <div className="hidden md:flex items-center gap-6">
             {user.isConnected ? (
               <>
-                {/* Role Badge */}
-                <div className={`px-3 py-1 rounded-custom text-sm font-semibold ${getRoleBadgeColor()}`}>
-                  {getRoleLabel()}
+                <div className="text-right">
+                  <p className="text-[10px] uppercase tracking-wide text-primary-500 font-semibold">Rol</p>
+                  <div className={`px-3 py-1 rounded-custom text-sm font-semibold ${getRoleBadgeColor()}`}>
+                    {roleState.isLoading ? "Leyendo…" : roleState.error ? "Sin leer" : getRoleLabel()}
+                  </div>
                 </div>
 
                 {/* Admin Link */}
@@ -127,8 +129,11 @@ export function Navbar() {
             {user.isConnected ? (
               <>
                 {/* Role Badge Mobile */}
-                <div className={`px-3 py-1 rounded-custom text-sm font-semibold w-fit ${getRoleBadgeColor()}`}>
-                  {getRoleLabel()}
+                <div>
+                  <p className="text-[10px] uppercase tracking-wide text-primary-500 font-semibold mb-1">Rol</p>
+                  <div className={`px-3 py-1 rounded-custom text-sm font-semibold w-fit ${getRoleBadgeColor()}`}>
+                    {roleState.isLoading ? "Leyendo…" : roleState.error ? "Sin leer" : getRoleLabel()}
+                  </div>
                 </div>
 
                 {/* Admin Link Mobile */}
