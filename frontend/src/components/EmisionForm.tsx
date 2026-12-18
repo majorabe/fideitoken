@@ -26,6 +26,10 @@ export function EmisionForm() {
 
   async function crear(event: React.FormEvent) {
     event.preventDefault();
+    if (paises.length === 0) {
+      setError("Elegí al menos un país.");
+      return;
+    }
     setOcupado(true);
     setError(null);
     const response = await fetch("/api/emisiones", {
@@ -45,6 +49,7 @@ export function EmisionForm() {
 
   return (
     <form onSubmit={crear} className="card-clean space-y-4">
+      <p className="text-xs text-slate-500">Los campos con * son obligatorios.</p>
       <h2 className="font-poppins text-xl font-bold">Nueva emisión</h2>
       <p className="text-sm text-slate-600">
         La factory despliega la serie y reutiliza el almacenamiento de identidades de la plataforma. La cuenta dueña firma el alta.
@@ -58,7 +63,7 @@ export function EmisionForm() {
         <input className="mt-1 w-full uppercase" value={simbolo} onChange={(event) => setSimbolo(event.target.value)} required />
       </label>
       <fieldset>
-        <legend className="text-sm font-semibold">Países permitidos</legend>
+        <legend className="text-sm font-semibold">Países permitidos <span className="text-primary-700">*</span></legend>
         <div className="mt-2 flex flex-wrap gap-3">
           {PAISES.map((item) => (
             <label key={item.codigo} className="flex items-center gap-2 text-sm">

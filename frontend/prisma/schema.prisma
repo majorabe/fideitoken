@@ -13,23 +13,59 @@ model User {
   email         String?   @unique
   emailVerified DateTime?
   image         String?
-  perfil        String    @default("INVERSOR")
-  walletAddress String?
-  walletKeyEnc  String?
-  accounts      Account[]
-  sessions      Session[]
-  kyc           KycSolicitud?
+  perfil          String    @default("INVERSOR")
+  walletAddress   String?
+  walletKeyEnc    String?
+  bienvenidaVista Boolean   @default(false)
+  accounts        Account[]
+  sessions        Session[]
+  kyc             KycSolicitud?
+  suscripciones   Suscripcion[]
+  notificaciones  Notificacion[]
 }
 
 model Fideicomiso {
   id               String   @id @default(cuid())
   nombre           String
-  simbolo          String
-  salt             String   @unique
-  token            String   @unique
-  identityRegistry String
+  simbolo          String   @default("")
+  salt             String?  @unique
+  token            String?  @unique
+  identityRegistry String   @default("")
   txHash           String?
+  estadoAlta       String   @default("DESPLEGADO")
+  tipoActivo       String   @default("")
+  fiduciario       String   @default("")
+  fiduciante       String   @default("")
+  beneficiarios    String   @default("")
+  cuit             String   @default("")
+  numeroContrato   String   @default("")
+  fechaInicio      String   @default("")
+  fechaVencimiento String   @default("")
+  moneda           String   @default("")
+  descripcion      String   @default("")
+  contratoPdf      String   @default("")
+  contratoNombre   String   @default("")
+  prospectoPdf     String   @default("")
+  prospectoNombre  String   @default("")
+  nombreToken      String   @default("")
+  decimales        Int      @default(18)
+  supplyMaxima     String   @default("")
+  valorNominal     String   @default("")
+  montoObjetivo    String   @default("")
+  maxInversores    Int      @default(50)
+  minimoInversor   String   @default("")
+  maximoInversor   String   @default("")
+  paises           String   @default("")
+  lockupDias       Int      @default(0)
+  transferenciasEntreInversores Boolean @default(true)
+  owner            String   @default("")
+  agentes          String   @default("")
+  trustedIssuer    String   @default("")
+  claimKyc         Boolean  @default(true)
+  rentabilidad     String   @default("")
   createdAt        DateTime @default(now())
+  updatedAt        DateTime @default(now()) @updatedAt
+  suscripciones    Suscripcion[]
 }
 
 model KycSolicitud {
@@ -39,17 +75,48 @@ model KycSolicitud {
   documento     String
   pais          String
   paisCodigo    Int
-  origenFondos  String
-  archivoNombre String?
+  origenFondos    String
+  apellido        String   @default("")
+  fechaNacimiento String   @default("")
+  domicilio       String   @default("")
+  pep             Boolean  @default(false)
+  archivoNombre   String?
   estado          String   @default("PENDIENTE")
   motivo          String?
   identityAddress String?
   identityTx      String?
   confirmTx       String?
   habilitado      Boolean  @default(false)
+  dniDorsoNombre  String   @default("")
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Suscripcion {
+  id            String      @id @default(cuid())
+  userId        String
+  fideicomisoId String
+  monto         String
+  tokens        String
+  referencia    String      @unique
+  estado        String      @default("PENDIENTE_PAGO")
+  txHash        String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fideicomiso   Fideicomiso @relation(fields: [fideicomisoId], references: [id], onDelete: Cascade)
+}
+
+model Notificacion {
+  id        String   @id @default(cuid())
+  userId    String
+  titulo    String
+  cuerpo    String
+  href      String   @default("")
+  leida     Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Account {

@@ -32,6 +32,9 @@ frontend/public/config/contracts.local.json
 frontend/prisma/dev.db
 frontend/prisma/dev.db-journal
 
+# PDFs del alta de fideicomisos.
+frontend/data/
+
 # Notas locales del agente
 .claude/
 

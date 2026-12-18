@@ -32,8 +32,11 @@ const DISTRIBUTOR_ABI = [
   "function distributions(uint256) view returns (address paymentToken, address securityToken, address registry, uint256 totalAmount, uint256 snapshotSupply, uint256 snapshotBlock, uint256 claimedAmount, bool exists)",
   "function claimable(uint256,address) view returns (uint256)",
   "function hasClaimed(uint256,address) view returns (bool)",
+  "function snapshotOf(uint256,address) view returns (uint256)",
   "function create(address,address,uint256,address[]) returns (uint256)",
+  "function claim(uint256)",
   "event Created(uint256 indexed id, address indexed securityToken, uint256 amount, uint256 snapshotBlock)",
+  "event Claimed(uint256 indexed id, address indexed investor, uint256 amount)",
 ];
 
 export type DistribucionVista = {
@@ -119,7 +122,9 @@ export async function crearDistribucion(tokenAddress: string, monto: string) {
   const provider = providerOf();
   const config = readConfig();
   if (!config.contracts.mockUSDC) throw new Error("El deploy local no tiene MockUSDC.");
-  const amount = parseUnits(monto, 6);
+  const usdcRead = new Contract(getAddress(config.contracts.mockUSDC), USDC_ABI, provider);
+  const usdcDecimals = Number(await usdcRead.decimals());
+  const amount = parseUnits(monto, usdcDecimals);
   if (amount <= 0n) throw new Error("El monto tiene que ser mayor a cero.");
   const holders = await tenedores(provider, tokenAddress);
   if (holders.length === 0) throw new Error("Este fideicomiso no tiene tenedores con saldo.");
@@ -140,7 +145,7 @@ export async function crearDistribucion(tokenAddress: string, monto: string) {
     new Contract(distributor, DISTRIBUTOR_ABI, wallet).create(usdcAddress, getAddress(tokenAddress), amount, holders, { nonce })
   );
   const nextId = (await new Contract(distributor, DISTRIBUTOR_ABI, provider).nextId()) as bigint;
-  return { hash, id: (nextId - 1n).toString(), monto: formatUnits(amount, 6) };
+  return { hash, id: (nextId - 1n).toString(), monto: formatUnits(amount, usdcDecimals), tenedores: holders };
 }
 
 export async function listarDistribuciones(tokenAddress?: string, wallet?: string): Promise<DistribucionVista[]> {
@@ -150,7 +155,9 @@ export async function listarDistribuciones(tokenAddress?: string, wallet?: strin
   const distributor = new Contract(config.contracts.distributor, DISTRIBUTOR_ABI, provider);
   const nextId = (await distributor.nextId()) as bigint;
   const fideicomisos = await prisma.fideicomiso.findMany();
-  const porToken = new Map(fideicomisos.map((item) => [item.token.toLowerCase(), item]));
+  const porToken = new Map(
+    fideicomisos.flatMap((item) => (item.token ? [[item.token.toLowerCase(), item] as const] : []))
+  );
   const filtro = tokenAddress ? getAddress(tokenAddress).toLowerCase() : null;
   const inversor = wallet ? getAddress(wallet) : null;
   const filas: DistribucionVista[] = [];
@@ -162,18 +169,26 @@ export async function listarDistribuciones(tokenAddress?: string, wallet?: strin
     if (filtro && token.toLowerCase() !== filtro) continue;
     const fideicomiso = porToken.get(token.toLowerCase());
     const yaReclamo = inversor ? Boolean(await distributor.hasClaimed(id, inversor)) : false;
-    const parte = inversor ? ((await distributor.claimable(id, inversor)) as bigint) : null;
-    if (inversor && parte === 0n && !yaReclamo) continue;
+    const pendiente = inversor ? ((await distributor.claimable(id, inversor)) as bigint) : null;
+    if (inversor && pendiente === 0n && !yaReclamo) continue;
+    const pago = getAddress(dist.paymentToken as string);
+    const decimalesPago = Number(await new Contract(pago, USDC_ABI, provider).decimals());
+    let parte = pendiente;
+    if (inversor && yaReclamo) {
+      const saldo = (await distributor.snapshotOf(id, inversor)) as bigint;
+      const supply = dist.snapshotSupply as bigint;
+      parte = supply === 0n ? 0n : ((dist.totalAmount as bigint) * saldo) / supply;
+    }
     filas.push({
       id: id.toString(),
       token,
       fideicomisoId: fideicomiso?.id ?? null,
       nombre: fideicomiso?.nombre ?? null,
       simbolo: fideicomiso?.simbolo ?? null,
-      monto: formatUnits(dist.totalAmount as bigint, 6),
-      reclamadoTotal: formatUnits(dist.claimedAmount as bigint, 6),
+      monto: formatUnits(dist.totalAmount as bigint, decimalesPago),
+      reclamadoTotal: formatUnits(dist.claimedAmount as bigint, decimalesPago),
       bloque: (dist.snapshotBlock as bigint).toString(),
-      parte: parte === null ? null : formatUnits(parte, 6),
+      parte: parte === null ? null : formatUnits(parte, decimalesPago),
       yaReclamo,
     });
   }
@@ -190,8 +205,12 @@ export async function reclamarDistribucion(email: string, id: string) {
   const distributor = new Contract(config.contracts.distributor, DISTRIBUTOR_ABI, investor);
   const claimable = (await distributor.claimable(BigInt(id), investor.address)) as bigint;
   if (claimable === 0n) throw new Error("No hay nada para reclamar en esa distribución.");
+  const dist = await distributor.distributions(BigInt(id));
+  const decimalesPago = Number(
+    await new Contract(getAddress(dist.paymentToken as string), USDC_ABI, provider).decimals()
+  );
   const hash = await enviar(provider, decryptPrivateKey(user.walletKeyEnc), (wallet, nonce) =>
     new Contract(config.contracts.distributor as string, DISTRIBUTOR_ABI, wallet).claim(BigInt(id), { nonce })
   );
-  return { hash, monto: formatUnits(claimable, 6) };
+  return { hash, monto: formatUnits(claimable, decimalesPago) };
 }

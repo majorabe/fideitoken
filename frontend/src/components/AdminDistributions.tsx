@@ -7,7 +7,7 @@
 
 import { useEffect, useState } from "react";
 import { useWeb3 } from "@/hooks/useWeb3";
-import { formatBalance, formatUSDC, formatDate } from "@/utils/formatting";
+import { formatBalance, formatUSDC, formatDate, shortAddress } from "@/utils/formatting";
 import { DistributionInfo } from "@/types/contracts";
 
 export function AdminDistributions({ token }: { token?: string }) {
@@ -65,7 +65,7 @@ export function AdminDistributions({ token }: { token?: string }) {
       return (
         <div className="card-clean">
           <h2 className="font-poppins text-xl font-bold">Distribuciones</h2>
-          <p className="mt-2 break-all font-mono text-sm text-slate-600">{token}</p>
+          <p className="mt-2 font-mono text-sm text-slate-600" title={token}>{shortAddress(token)}</p>
           <p className="mt-4 text-slate-700">Conectá la cuenta 1 para crear una distribución de este fideicomiso.</p>
         </div>
       );
@@ -93,7 +93,7 @@ export function AdminDistributions({ token }: { token?: string }) {
             {token ? (
               <>
                 <h2 className="font-poppins text-xl font-bold">Distribuciones de este fideicomiso</h2>
-                <p className="mt-1 break-all font-mono text-sm text-slate-600">{token}</p>
+                <p className="mt-1 font-mono text-sm text-slate-600" title={token}>{shortAddress(token)}</p>
               </>
             ) : (
               <>
@@ -123,9 +123,9 @@ export function AdminDistributions({ token }: { token?: string }) {
             <h2 className="text-xl font-poppins font-bold mb-6 text-foreground">Crear Nueva Distribución</h2>
 
             <form onSubmit={handleCreateDistribution} className="space-y-6">
-              {/* Nombre */}
+              <p className="text-xs text-slate-500">Los campos con * son obligatorios.</p>
               <div>
-                <label className="block text-sm font-semibold text-foreground mb-2">Nombre de Distribución</label>
+                <label className="obligatorio block text-sm font-semibold text-foreground mb-2">Nombre de Distribución</label>
                 <input
                   type="text"
                   value={formData.name}
@@ -137,7 +137,7 @@ export function AdminDistributions({ token }: { token?: string }) {
 
               {/* Monto Total */}
               <div>
-                <label className="block text-sm font-semibold text-foreground mb-2">Monto Total (USDC)</label>
+                <label className="obligatorio block text-sm font-semibold text-foreground mb-2">Monto Total (USDC)</label>
                 <input
                   type="number"
                   value={formData.totalAmount}
@@ -150,7 +150,7 @@ export function AdminDistributions({ token }: { token?: string }) {
 
               {/* Direcciones de Contratos */}
               <div>
-                <label className="block text-sm font-semibold text-foreground mb-2">
+                <label className="obligatorio block text-sm font-semibold text-foreground mb-2">
                   {token ? "Token de este fideicomiso" : "Direcciones de Contratos de Token (separadas por coma)"}
                 </label>
                 <textarea

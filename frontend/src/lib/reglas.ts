@@ -6,7 +6,8 @@
  * El mint lo firma la cuenta 1, que es agente del token.
  */
 
-import { Contract, ContractFactory, JsonRpcProvider, Wallet, formatUnits, getAddress, parseUnits } from "ethers";
+import { Contract, ContractFactory, JsonRpcProvider, Wallet, getAddress, parseUnits } from "ethers";
+import { formatTokenAmount } from "@/utils/formatting";
 import * as fs from "fs";
 import * as path from "path";
 import { prisma } from "@/lib/prisma";
@@ -16,7 +17,6 @@ const DEPLOYER_KEY = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7b
 const STAFF_KEY = "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d";
 const ZERO = "0x0000000000000000000000000000000000000000";
 const PAISES = [32, 858, 152, 724];
-const MAX_BALANCE = parseUnits("1000", 18);
 const MAX_HOLDERS = 50n;
 
 const TOKEN_ABI = [
@@ -163,9 +163,10 @@ export async function activarReglas(tokenAddress: string, opciones: OpcionesRegl
   const provider = providerOf();
   const modules = await asegurarModulos(provider);
   const paises = opciones.paises?.length ? opciones.paises : PAISES;
-  const saldoMaximo = opciones.saldoMaximo ? parseUnits(opciones.saldoMaximo, 18) : MAX_BALANCE;
   const topeInversores = opciones.topeInversores ? BigInt(opciones.topeInversores) : MAX_HOLDERS;
   const token = new Contract(tokenAddress, TOKEN_ABI, provider);
+  const decimals = Number(await token.decimals());
+  const saldoMaximo = parseUnits(opciones.saldoMaximo || "1000", decimals);
   const complianceAddress = getAddress((await token.compliance()) as string);
   const compliance = new Contract(complianceAddress, COMPLIANCE_ABI, provider);
   const registry = new Contract(await token.identityRegistry(), REGISTRY_ABI, provider);
@@ -261,7 +262,8 @@ export async function leerReglas(tokenAddress: string): Promise<ReglaVista> {
   const maxBalance = new Contract(saved.maxBalance, MODULE_ABI, provider);
   const eventos = balanceBound ? await maxBalance.queryFilter(maxBalance.filters.MaxBalanceSet(complianceAddress), 0) : [];
   const ultimo = eventos.at(-1);
-  const saldo = ultimo && "args" in ultimo ? formatUnits(ultimo.args._maxBalance as bigint, 18) : balanceBound ? "1000" : "—";
+  const decimals = Number(await token.decimals());
+  const saldo = ultimo && "args" in ultimo ? formatTokenAmount(ultimo.args._maxBalance as bigint, decimals) : balanceBound ? formatTokenAmount(parseUnits("1000", decimals), decimals) : "—";
   return {
     compliance: complianceAddress,
     activas: countryBound && balanceBound && holdersBound && permitidos.length > 0 && tope > 0n,
@@ -280,8 +282,24 @@ export async function mintear(tokenAddress: string, destino: string, cantidad: s
   if (!(await registry.isVerified(wallet))) {
     throw new Error("Ese inversor no está verificado en este fideicomiso.");
   }
-  const amount = parseUnits(cantidad, 18);
+  const decimals = Number(await token.decimals());
+  const amount = parseUnits(cantidad, decimals);
   if (amount <= 0n) throw new Error("La cantidad tiene que ser mayor a cero.");
+  const ficha = await prisma.fideicomiso.findUnique({ where: { token: getAddress(tokenAddress) } });
+  if (ficha?.minimoInversor) {
+    const minimo = parseUnits(ficha.minimoInversor, decimals);
+    if (amount < minimo) throw new Error("La emisión es menor al mínimo por inversor.");
+  }
+  if (ficha?.maximoInversor) {
+    const maximo = parseUnits(ficha.maximoInversor, decimals);
+    const saldo = (await token.balanceOf(wallet)) as bigint;
+    if (saldo + amount > maximo) throw new Error("La emisión supera el máximo por inversor.");
+  }
+  if (ficha?.supplyMaxima) {
+    const tope = parseUnits(ficha.supplyMaxima, decimals);
+    const supply = (await token.totalSupply()) as bigint;
+    if (supply + amount > tope) throw new Error("La emisión supera la supply máxima.");
+  }
   const compliance = new Contract(await token.compliance(), COMPLIANCE_ABI, provider);
   if (!(await compliance.canTransfer(ZERO, wallet, amount))) {
     throw new Error("El compliance no permite mintear esa cantidad a ese inversor.");
@@ -289,7 +307,7 @@ export async function mintear(tokenAddress: string, destino: string, cantidad: s
   const nonce = await provider.getTransactionCount(agent.address, "pending");
   const tx = await token.mint(wallet, amount, { nonce });
   const receipt = await tx.wait();
-  return { hash: receipt?.hash ?? tx.hash, cantidad: formatUnits(amount, 18) };
+  return { hash: receipt?.hash ?? tx.hash, cantidad: formatTokenAmount(amount, decimals) };
 }
 
 export async function comprobarTransferencia(tokenAddress: string, desde: string, destino: string, cantidad: string): Promise<Comprobacion> {
@@ -298,7 +316,24 @@ export async function comprobarTransferencia(tokenAddress: string, desde: string
   const registry = new Contract(await token.identityRegistry(), REGISTRY_ABI, provider);
   const from = getAddress(desde);
   const to = getAddress(destino);
-  const amount = parseUnits(cantidad, 18);
+  const decimals = Number(await token.decimals());
+  const amount = parseUnits(cantidad, decimals);
+  const ficha = await prisma.fideicomiso.findUnique({ where: { token: getAddress(tokenAddress) } });
+  if (ficha && !ficha.transferenciasEntreInversores) {
+    return { permitido: false, verificado: true, motivo: "Este fideicomiso no permite transferencias entre inversores." };
+  }
+  if (ficha && ficha.lockupDias > 0 && ficha.fechaInicio) {
+    const inicio = new Date(`${ficha.fechaInicio}T00:00:00`);
+    const fin = new Date(inicio);
+    fin.setDate(fin.getDate() + ficha.lockupDias);
+    if (Date.now() < fin.getTime()) {
+      return {
+        permitido: false,
+        verificado: true,
+        motivo: `El período de bloqueo sigue vigente hasta el ${fin.toLocaleDateString("es-AR")}.`,
+      };
+    }
+  }
   const verificado = (await registry.isVerified(to)) as boolean;
   if (!verificado) {
     return { permitido: false, verificado: false, motivo: "El destino no tiene la identidad verificada en este fideicomiso." };
@@ -330,14 +365,14 @@ export async function transferirInversor(email: string, fideicomisoId: string, d
   const user = await prisma.user.findUnique({ where: { email }, include: { kyc: true } });
   const fideicomiso = await prisma.fideicomiso.findUnique({ where: { id: fideicomisoId } });
   if (!user?.walletAddress || !user.walletKeyEnc) throw new Error("Esta cuenta no tiene wallet de prueba.");
-  if (!fideicomiso) throw new Error("No encuentro ese fideicomiso.");
+  if (!fideicomiso?.token) throw new Error("No encuentro ese fideicomiso.");
   const chequeo = await comprobarTransferencia(fideicomiso.token, user.walletAddress, destino, cantidad);
   if (!enviar || !chequeo.permitido) return { ...chequeo, hash: null as string | null };
   const provider = providerOf();
   const investor = new Wallet(decryptPrivateKey(user.walletKeyEnc), provider);
   const token = new Contract(fideicomiso.token, TOKEN_ABI, investor);
   const nonce = await provider.getTransactionCount(investor.address, "pending");
-  const tx = await token.transfer(getAddress(destino), parseUnits(cantidad, 18), { nonce });
+  const tx = await token.transfer(getAddress(destino), parseUnits(cantidad, Number(await token.decimals())), { nonce });
   const receipt = await tx.wait();
   return { ...chequeo, hash: receipt?.hash ?? tx.hash };
 }
@@ -358,7 +393,7 @@ export async function historial(tokenAddress: string, wallet?: string) {
       hash: event.transactionHash,
       desde,
       hacia,
-      cantidad: formatUnits(event.args.value as bigint, decimals),
+      cantidad: formatTokenAmount(event.args.value as bigint, decimals),
     });
   }
   return movimientos.reverse();

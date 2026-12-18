@@ -2,13 +2,15 @@ import { auth } from "@/auth";
 import { AdminChainRole } from "@/components/AdminChainRole";
 import { CongelarInversor } from "@/components/CongelarInversor";
 import { CrearDistribucion } from "@/components/CrearDistribucion";
-import { SignOutButton } from "@/components/SignOutButton";
 import { OperacionesFideicomiso } from "@/components/OperacionesFideicomiso";
 import { PausarToken } from "@/components/PausarToken";
 import { ReglasFideicomiso } from "@/components/ReglasFideicomiso";
 import { listarDistribuciones } from "@/lib/distribuciones";
 import { obtenerFideicomiso } from "@/lib/fideicomisos";
 import { historial, leerReglas } from "@/lib/reglas";
+import { nombrePais, nombreTipo } from "@/lib/altaFideicomiso";
+import { formatCantidadIngresada, shortAddress } from "@/utils/formatting";
+import { AyudaTermino } from "@/components/AyudaAdmin";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
@@ -41,17 +43,18 @@ export default async function FideicomisoPage({
 
   const fideicomiso = await obtenerFideicomiso(params.id);
   if (!fideicomiso) notFound();
+  if (fideicomiso.estado === "Borrador") redirect(`/admin/fideicomisos/nuevo?id=${fideicomiso.id}`);
   const tab: Tab = esTab(searchParams.tab) ? searchParams.tab : "resumen";
 
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-6xl px-6 py-12">
-        <div className="mb-6 flex items-start justify-between gap-4">
-          <div>
-            <p className="text-sm text-slate-500">{fideicomiso.simbolo}</p>
-            <h1 className="font-poppins text-4xl font-bold">{fideicomiso.nombre}</h1>
-          </div>
-          <SignOutButton />
+        <div className="mb-6">
+          <p className="text-sm text-slate-500">{fideicomiso.simbolo}</p>
+          <h1 className="font-poppins text-4xl font-bold">{fideicomiso.nombre}</h1>
+          <Link href={`/admin/fideicomisos/${fideicomiso.id}/suscripciones`} className="mt-2 inline-block text-sm text-primary-800 underline">
+            Suscripciones
+          </Link>
         </div>
 
         <AdminChainRole />
@@ -78,9 +81,19 @@ export default async function FideicomisoPage({
                 <dd className="font-semibold">{fideicomiso.estado}</dd>
               </div>
               <div>
-                <dt className="text-sm text-slate-500">Supply</dt>
-                <dd className="font-semibold">{fideicomiso.supply}</dd>
+                <dt className="text-sm text-slate-500">
+                  Supply <AyudaTermino termino="supply" />
+                </dt>
+                <dd className="font-semibold">
+                  {fideicomiso.supply} <AyudaTermino termino="wei-decimales" />
+                </dd>
               </div>
+              {fideicomiso.supplyMaxima && (
+                <div>
+                  <dt className="text-sm text-slate-500">Supply máxima</dt>
+                  <dd className="font-semibold">{fideicomiso.supplyMaxima}</dd>
+                </div>
+              )}
               <div>
                 <dt className="text-sm text-slate-500">Inversores</dt>
                 <dd className="font-semibold">{fideicomiso.inversores}</dd>
@@ -91,11 +104,13 @@ export default async function FideicomisoPage({
               </div>
               <div className="sm:col-span-2">
                 <dt className="text-sm text-slate-500">Token</dt>
-                <dd className="break-all font-mono text-sm">{fideicomiso.token}</dd>
+                <dd className="font-mono text-sm" title={fideicomiso.token}>{shortAddress(fideicomiso.token)}</dd>
               </div>
               <div className="sm:col-span-2">
-                <dt className="text-sm text-slate-500">Identity Registry</dt>
-                <dd className="break-all font-mono text-sm">{fideicomiso.identityRegistry}</dd>
+                <dt className="text-sm text-slate-500">
+                  Identity Registry <AyudaTermino termino="identity-registry" />
+                </dt>
+                <dd className="font-mono text-sm" title={fideicomiso.identityRegistry}>{shortAddress(fideicomiso.identityRegistry)}</dd>
               </div>
               {fideicomiso.txHash && (
                 <div className="sm:col-span-2">
@@ -104,6 +119,110 @@ export default async function FideicomisoPage({
                 </div>
               )}
             </dl>
+            {fideicomiso.ficha && (
+              <dl className="mt-6 grid gap-4 border-t border-slate-200 pt-6 sm:grid-cols-2">
+                <div>
+                  <dt className="text-sm text-slate-500">Tipo de activo</dt>
+                  <dd className="font-semibold">{nombreTipo(fideicomiso.ficha.tipoActivo)}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-slate-500">Moneda</dt>
+                  <dd className="font-semibold">{fideicomiso.ficha.moneda}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-slate-500">Fiduciario</dt>
+                  <dd>{fideicomiso.ficha.fiduciario}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-slate-500">Fiduciante</dt>
+                  <dd>{fideicomiso.ficha.fiduciante}</dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-sm text-slate-500">Beneficiarios</dt>
+                  <dd>{fideicomiso.ficha.beneficiarios}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-slate-500">CUIT</dt>
+                  <dd>{fideicomiso.ficha.cuit}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-slate-500">Número de contrato</dt>
+                  <dd>{fideicomiso.ficha.numeroContrato}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-slate-500">Inicio</dt>
+                  <dd>{fideicomiso.ficha.fechaInicio}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-slate-500">Vencimiento</dt>
+                  <dd>{fideicomiso.ficha.fechaVencimiento}</dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-sm text-slate-500">Descripción</dt>
+                  <dd>{fideicomiso.ficha.descripcion}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-slate-500">Valor nominal</dt>
+                  <dd>{formatCantidadIngresada(fideicomiso.ficha.valorNominal)} {fideicomiso.ficha.moneda}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-slate-500">Monto objetivo</dt>
+                  <dd>{formatCantidadIngresada(fideicomiso.ficha.montoObjetivo)} {fideicomiso.ficha.moneda}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-slate-500">Por inversor</dt>
+                  <dd>
+                    {formatCantidadIngresada(fideicomiso.ficha.minimoInversor)} – {formatCantidadIngresada(fideicomiso.ficha.maximoInversor)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-slate-500">Países</dt>
+                  <dd>
+                    {fideicomiso.ficha.paises
+                      .split(",")
+                      .filter(Boolean)
+                      .map((codigo) => nombrePais(Number(codigo)))
+                      .join(", ")}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-slate-500">Lock-up</dt>
+                  <dd>{fideicomiso.ficha.lockupDias === 0 ? "Sin bloqueo" : `${fideicomiso.ficha.lockupDias} días`}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-slate-500">Entre inversores</dt>
+                  <dd>{fideicomiso.ficha.transferenciasEntreInversores ? "Permitidas" : "No permitidas"}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-slate-500">Owner</dt>
+                  <dd className="font-mono" title={fideicomiso.ficha.owner}>{shortAddress(fideicomiso.ficha.owner)}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-slate-500">Trusted Issuer</dt>
+                  <dd className="font-mono" title={fideicomiso.ficha.trustedIssuer}>{shortAddress(fideicomiso.ficha.trustedIssuer)}</dd>
+                </div>
+                {fideicomiso.ficha.contratoNombre && (
+                  <div>
+                    <dt className="text-sm text-slate-500">Contrato</dt>
+                    <dd>
+                      <a className="text-primary-800 underline" href={`/api/fideicomisos/borrador/archivo?id=${fideicomiso.id}&cual=contrato`}>
+                        {fideicomiso.ficha.contratoNombre}
+                      </a>
+                    </dd>
+                  </div>
+                )}
+                {fideicomiso.ficha.prospectoNombre && (
+                  <div>
+                    <dt className="text-sm text-slate-500">Prospecto</dt>
+                    <dd>
+                      <a className="text-primary-800 underline" href={`/api/fideicomisos/borrador/archivo?id=${fideicomiso.id}&cual=prospecto`}>
+                        {fideicomiso.ficha.prospectoNombre}
+                      </a>
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            )}
           </section>
         )}
 
@@ -121,7 +240,9 @@ export default async function FideicomisoPage({
 
         {tab === "inversores" && (
           <section className="space-y-4">
-            <h2 className="font-poppins text-xl font-bold">Inversores de este registro</h2>
+            <h2 className="font-poppins text-xl font-bold">
+              Inversores de este registro <AyudaTermino termino="onchainid" />
+            </h2>
             {fideicomiso.registrados.length === 0 ? (
               <p className="text-slate-600">Este fideicomiso todavía no tiene inversores en su registro.</p>
             ) : (
@@ -130,7 +251,7 @@ export default async function FideicomisoPage({
                   <li key={inversor.wallet} className="card-clean">
                     <p className="font-semibold">{inversor.nombre || "Sin nombre en la plataforma"}</p>
                     <p className="text-sm text-slate-600">{inversor.email || "Sin email asociado"}</p>
-                    <p className="mt-2 break-all font-mono text-sm">{inversor.wallet}</p>
+                    <p className="mt-2 font-mono text-sm" title={inversor.wallet}>{shortAddress(inversor.wallet)}</p>
                     <p className="mt-2 text-sm">
                       Saldo {inversor.saldo} {fideicomiso.simbolo}
                       {inversor.habilitado ? " · Habilitado" : ""}
@@ -147,7 +268,7 @@ export default async function FideicomisoPage({
         {tab === "desbloqueo" && (
           <section className="card-clean">
             <h2 className="font-poppins text-xl font-bold">Desbloqueo</h2>
-            <p className="mt-2 break-all font-mono text-sm text-slate-600">{fideicomiso.token}</p>
+            <p className="mt-2 font-mono text-sm text-slate-600" title={fideicomiso.token}>{shortAddress(fideicomiso.token)}</p>
             <p className="mt-4 text-slate-600">
               Los cronogramas de desbloqueo de este fideicomiso siguen en construcción.
             </p>
@@ -220,7 +341,7 @@ async function HistorialToken({ token }: { token: string }) {
       {movimientos.map((item) => (
         <li key={`${item.hash}-${item.hacia}`} className="border-t border-primary-100 pt-3">
           <p>
-            {item.cantidad} · {item.desde} → {item.hacia}
+            {item.cantidad} · {shortAddress(item.desde)} → {shortAddress(item.hacia)}
           </p>
           <p className="break-all font-mono text-slate-500">{item.hash}</p>
         </li>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { shortAddress } from "@/utils/formatting";
 
 type Tenencia = { id: string; nombre: string; simbolo: string; saldo: string; congelado: boolean };
 type Inversor = { email: string; nombre: string | null; wallet: string; identity: string | null; tenencias: Tenencia[] };
@@ -50,6 +51,7 @@ export function RecuperarWallet() {
   return (
     <div className="space-y-6">
       <form onSubmit={buscar} className="card-clean space-y-4">
+        <p className="text-xs text-slate-500">Los campos con * son obligatorios.</p>
         <label className="block text-sm font-semibold">
           Email del inversor
           <input className="mt-1 w-full" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
@@ -65,9 +67,11 @@ export function RecuperarWallet() {
         <section className="card-clean space-y-3">
           <h2 className="font-poppins text-xl font-bold">{inversor.nombre || inversor.email}</h2>
           <p className="text-sm text-slate-600">Wallet actual</p>
-          <p className="break-all font-mono text-sm">{inversor.wallet}</p>
+          <p className="font-mono text-sm" title={inversor.wallet}>{shortAddress(inversor.wallet)}</p>
           <p className="text-sm text-slate-600">ONCHAINID</p>
-          <p className="break-all font-mono text-sm">{inversor.identity || "Sin identidad"}</p>
+          <p className="font-mono text-sm" title={inversor.identity ?? undefined}>
+            {inversor.identity ? shortAddress(inversor.identity) : "Sin identidad"}
+          </p>
           <ul className="space-y-2 text-sm">
             {inversor.tenencias.map((item) => (
               <li key={item.id}>
@@ -77,8 +81,7 @@ export function RecuperarWallet() {
             ))}
           </ul>
           <p className="text-sm text-slate-600">
-            La cuenta 2 agrega la wallet nueva como management key y la cuenta 1 mueve el saldo. En esta prueba la clave
-            anterior sigue cifrada en el servidor hasta que la reemplazamos.
+            Se agrega la wallet nueva a la identidad y el agente mueve el saldo. La clave anterior se reemplaza.
           </p>
           <button type="button" className="btn-primary" onClick={recuperar} disabled={ocupado || !inversor.identity}>
             {ocupado ? "Recuperando…" : "Recuperar wallet"}
@@ -90,9 +93,9 @@ export function RecuperarWallet() {
         <section className="card-clean space-y-2">
           <h2 className="font-poppins text-xl font-bold">Wallet recuperada</h2>
           <p className="text-sm text-slate-600">Anterior</p>
-          <p className="break-all font-mono text-sm">{resultado.walletAnterior}</p>
+          <p className="font-mono text-sm" title={resultado.walletAnterior}>{shortAddress(resultado.walletAnterior)}</p>
           <p className="text-sm text-slate-600">Nueva</p>
-          <p className="break-all font-mono text-sm">{resultado.walletNueva}</p>
+          <p className="font-mono text-sm" title={resultado.walletNueva}>{shortAddress(resultado.walletNueva)}</p>
           <ul className="space-y-1">
             {resultado.hashes.map((hash) => (
               <li key={hash} className="break-all font-mono text-xs text-slate-500">

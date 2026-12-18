@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { shortAddress } from "@/utils/formatting";
 
 export type SolicitudAdmin = {
   id: string;
@@ -42,6 +43,10 @@ export function ColaKyc({ inicial }: { inicial: SolicitudAdmin[] }) {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   async function resolver(id: string, estado: "APROBADO" | "RECHAZADO") {
+    if (estado === "RECHAZADO" && !(motivos[id] ?? "").trim()) {
+      setError("Para rechazar, escribí el motivo.");
+      return;
+    }
     setBusyId(id);
     setError(null);
     const response = await fetch("/api/kyc/cola", {
@@ -91,11 +96,13 @@ export function ColaKyc({ inicial }: { inicial: SolicitudAdmin[] }) {
           <p className="text-sm">Documento {item.documento} · {item.pais} ({item.paisCodigo})</p>
           <p className="text-sm">Origen de los fondos: {item.origenFondos}</p>
           <p className="text-sm">Archivo: {item.archivoNombre || "Sin archivo"}</p>
-          <p className="break-all font-mono text-xs text-slate-500">
-            {item.walletAddress || "Sin wallet de prueba"}
+          <p className="font-mono text-xs text-slate-500" title={item.walletAddress ?? undefined}>
+            {item.walletAddress ? shortAddress(item.walletAddress) : "Sin wallet"}
           </p>
           {item.identityAddress && (
-            <p className="break-all font-mono text-xs text-slate-500">Identidad {item.identityAddress}</p>
+            <p className="font-mono text-xs text-slate-500" title={item.identityAddress}>
+              Identidad {shortAddress(item.identityAddress)}
+            </p>
           )}
           {item.identityTx && <p className="break-all font-mono text-xs text-slate-500">Tx {item.identityTx}</p>}
           {item.motivo && <p className="text-sm text-red-700">Motivo: {item.motivo}</p>}
@@ -111,10 +118,15 @@ export function ColaKyc({ inicial }: { inicial: SolicitudAdmin[] }) {
           )}
           {item.estado === "PENDIENTE" && (
             <div className="space-y-3 pt-2">
+              <label className="block text-sm font-semibold" htmlFor={`motivo-${item.id}`}>
+                Motivo del rechazo
+                <span className="ml-1 font-normal text-slate-500">obligatorio solo para rechazar</span>
+              </label>
               <input
+                id={`motivo-${item.id}`}
                 value={motivos[item.id] ?? ""}
                 onChange={(event) => setMotivos((current) => ({ ...current, [item.id]: event.target.value }))}
-                placeholder="Motivo, si la rechazás"
+                placeholder="Por qué se rechaza"
                 className="w-full rounded-custom border border-slate-200 px-3 py-2 text-sm"
               />
               <div className="flex gap-2">

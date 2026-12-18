@@ -1,91 +1,65 @@
-# Decisiones de KYC y de la cartera del inversor
+# Cómo funciona FideiToken hoy
 
-Acordadas el 17 de diciembre de 2026. Esta es la arquitectura con la que sigue el proyecto. El estándar, contrato por contrato, está en [GUIA.md](GUIA.md).
+Alineado con el código el 18 de diciembre de 2026. El estándar, contrato por contrato, está en [GUIA.md](GUIA.md). Lo que falta para completar el prototipo está en [PLAN.md](PLAN.md). La infraestructura de producción está en [Infraestructura de producción FideiToken.md](../Infraestructura%20de%20producción%20FideiToken.md).
 
 ![Recorrido del inversor en T-REX: KYC fuera de la cadena, sello e identidad dentro](flujo-trex-inversor.png)
 
-El dibujo separa bien las dos mitades. Arriba, la persona y sus documentos. Abajo, el sello y las reglas. La frase del pie es la regla del sistema: sin el sello firmado, el token no se mueve.
+El dibujo separa las dos mitades. Arriba, la persona y sus documentos. Abajo, el sello y las reglas. Sin el sello firmado, el token no se mueve.
 
-Los números del dibujo cuentan la historia del inversor. Las flechas de la fila de abajo (identidad, registro, token, compliance) son la pregunta que el token hace en cada transferencia, no el orden en que se escriben los contratos. El orden de escritura, en esta prueba y en producción, es el de la tabla.
+Este repositorio es un **prototipo local**. Corre en Anvil, con SQLite y Mailpit. Todavía se está trabajando.
 
-| Paso del dibujo | Qué significa | Orden real | En esta prueba |
-| --- | --- | --- | --- |
-| 1. Inversor | Entra a la plataforma. En producción, con email. | Primero tiene una sesión. | Entra con la cartera de prueba, o con MetaMask o Rabby. El email llega con Privy. |
-| 2. Wallet embebida | Se crea sola. La clave es del inversor, no de la plataforma. | Existe antes del KYC, porque el claim se ata a esa dirección. | Cartera local en el navegador, exportable desde `/kyc`. Privy ocupa este mismo lugar después, sin cambiar el token. |
-| 3. KYC | DNI, prueba de vida y origen de fondos, en una base privada. | Después de tener wallet. Antes de firmar. | El botón «Verificar esta cartera» hace de aprobación. No hay base de documentos todavía. |
-| 4. Plataforma firma | Un Trusted Issuer firma «KYC aprobado». | La firma se calcula cuando ya existe la ONCHAINID, porque el mensaje incluye esa dirección. | `ClaimIssuer` de la plataforma, topic 1. La clave está en `secrets/kyc-issuer.json` y no es la del deployer. |
-| 5. ONCHAINID | Identidad del inversor. Guarda el claim y la clave de gestión. No guarda el DNI. | Se crea y se vincula a la wallet antes de guardar el claim. | `IdFactory`. La wallet del inversor es la clave de gestión y es quien llama `addClaim`. |
-| 6. Identity Registry | `wallet → identidad`. Lista de quien puede tener el token. También guarda el país. | Junto con la identidad, antes del claim. `isVerified` solo da verdadero cuando el claim ya está. | `registerIdentity`, país 032 (Argentina). |
-| 7. Token T-REX | En cada mint y cada transferencia pregunta si el receptor está verificado. | Es el contrato que ya existe cuando el inversor llega. La pregunta corre en cada movimiento. | Token `FDT` desplegado con `TREXFactory`. Sin claim, el mint revierte. |
-| Compliance | Límites de la oferta: país, tope, cupo. | Se consulta después de la verificación, en la misma transferencia. | `ModularCompliance` está desplegado. Los módulos de país, tope y cupo se enchufan sin cambiar el token. |
-| Agente | Recupera los tokens si el inversor pierde la wallet. | Después de un KYC nuevo, sobre la misma identidad. | `recoveryAddress` está en el token. La pantalla todavía no lo llama. |
+## Quién entra y qué ve
+
+Hay dos perfiles. El email decide la pantalla. El rol on-chain decide qué cuenta de Anvil puede operar el contrato.
+
+| Email | Pantalla | Qué ocurre en esta prueba |
+| --- | --- | --- |
+| `majo@trex.com` | `/admin` y `/propietaria` | La sesión de administración alcanza para desplegar, emitir, congelar, pausar y crear una distribución. El servidor firma con las cuentas públicas de Anvil: la 0 despliega, la 1 opera como agente, la 2 firma el KYC. |
+| Cualquier otro | `/cuenta` | El servidor crea una wallet para ese email. La clave queda cifrada en SQLite y el servidor la usa para activar la cuenta, transferir y cobrar. |
+
+Conectar MetaMask o Rabby muestra la cuenta en la barra. En este prototipo los botones del panel no esperan esa firma. En producción el inversor firma con su wallet embebida, el agente y el emisor firman desde KMS, y la propietaria firma en un Safe.
+
+El código de acceso lo manda Auth.js por SMTP a Mailpit (`localhost:1025`). Se lee en `http://localhost:2819` y se carga en la misma pantalla.
+
+## El circuito, en orden
+
+| Paso | Qué pasa | Dónde está hoy |
+| --- | --- | --- |
+| 1. Entra | Pide un código a su email y abre sesión. | Hecho. Auth.js y Mailpit. |
+| 2. Wallet | Existe antes del KYC, porque el claim se ata a esa dirección. En producción la clave es del inversor (Privy u otro proveedor que deje exportarla). | Hecho como wallet del prototipo. La clave pasa por el servidor y se guarda cifrada. Ese atajo es solo para Anvil. |
+| 3. KYC | Nombre, documento, domicilio, origen de fondos y las dos caras del DNI. Quedan fuera de la cadena. | Hecho en `/cuenta`. Los archivos se guardan en el disco del servidor, no en S3. |
+| 4. Aprobación | Una persona de administración aprueba o rechaza. Si rechaza, tiene que escribir el motivo. | Hecho en `/admin/kyc`. La revisión es manual. Sumsub, Didit o Veriff reemplazarían esa revisión, no la wallet. |
+| 5. Sello | La plataforma firma «KYC aprobado» con una clave que no es la dueña del token. | Hecho. Topic 1. La clave de la prueba vive en `secrets/kyc-issuer.json`. |
+| 6. ONCHAINID | Identidad del inversor. Guarda el claim y las claves. No guarda el DNI. | Hecho con `IdFactory`. El inversor confirma el claim desde su cuenta. El servidor firma esa confirmación con la wallet del email. |
+| 7. Identity Registry | `wallet → identidad` y el país. `isVerified` da verdadero recién cuando el claim está. | Hecho. El registro se comparte entre fideicomisos. |
+| 8. Token | Cada mint y cada transferencia pregunta si el receptor está verificado y si entra en las reglas. | Hecho con `TREXFactory`. País, saldo máximo y cupo de inversores están enchufados. |
+| 9. Dinero | El inversor elige un fideicomiso, declara un monto y después cobra la renta en USDC de prueba. | Hecho. El cobro aparece en Mis cobros. Después de cobrar, la pantalla muestra la parte que se pagó, calculada con el snapshot. |
+| 10. Recuperación | Si pierde la wallet, repite el KYC. Un agente mueve el saldo a una wallet nueva de la misma identidad. | Hecho en `/admin/recuperacion`. |
 
 ## Cómo se lee una transferencia
 
 El token hace dos preguntas, en este orden:
 
-1. **¿El receptor está en el registro, con un claim vigente de un emisor de confianza?** Lo responde el Identity Registry. Mira la ONCHAINID de esa wallet, el topic que exige el Claim Topics Registry y la firma contra el Trusted Issuers Registry.
-2. **¿La operación entra en los límites de la oferta?** Lo responde el compliance: país, tope de tenencia, cupo de inversores.
+1. **¿El receptor está en el registro, con un claim vigente de un emisor de confianza?** Lo responde el Identity Registry.
+2. **¿La operación entra en los límites de la oferta?** Lo responde el compliance: país, tope de tenencia y cupo de inversores.
 
-Las dos tienen que decir que sí. Si falta el sello, no se llega a evaluar el cupo. Si el sello está y el cupo está lleno, la transferencia se rechaza igual. El cuadro verde del dibujo es esa conjunción.
+Las dos tienen que decir que sí. Si falta el sello, no se llega a evaluar el cupo. Si el sello está y el cupo está lleno, la transferencia se rechaza igual.
 
-## KYC
+## Qué pide el formulario y qué hace la cadena
 
-Nadie recibe FideiToken si su wallet no está vinculada a una identidad con un claim de KYC vigente.
+El alta de un fideicomiso guarda el contrato, el prospecto, el lock-up y el resto de la ficha en SQLite. En la cadena, al desplegar, se activan país, saldo máximo y tope de inversores. El lock-up, el tope de emisión, la quema, el congelamiento parcial, la transferencia forzada y la revocación del claim todavía no tienen botón ni módulo activo. Están listados en el plan.
 
-El legajo queda fuera de la cadena. En la cadena entra el claim firmado y, cuando el compliance lo necesita, el código de país. En esta prueba el país es 032.
-
-### Quién firma
-
-En la prueba firma la plataforma. No hay un proveedor externo todavía.
-
-- El emisor es un `ClaimIssuer` (ONCHAINID) registrado en el Trusted Issuers Registry para el topic 1.
-- La clave que firma los claims es otra cuenta. No es la cuenta que despliega ni la dueña del token.
-- El deployer administra el emisor y puede rotar la clave de firma. Es agente del token y del registro. No tiene el propósito 3, así que un claim firmado con su clave no es válido.
-- La clave privada se genera en el deploy y se guarda en `secrets/kyc-issuer.json`. Esa carpeta no se sube a git. La dirección pública queda en `frontend/public/config/contracts.local.json`.
-
-### Puerta para otro proveedor
-
-El token, el registro y el compliance no conocen a «la plataforma». Solo aceptan un claim cuyo emisor esté en el Trusted Issuers Registry.
-
-`IKycProvider` es la interfaz de la aplicación. `PlatformKycProvider` es la implementación de esta prueba. `KycProviderDirectory` lista los proveedores. Sumar el proveedor que revise DNI y prueba de vida es:
-
-1. Desplegar otro contrato que implemente `IKycProvider`, con su propio `ClaimIssuer` y su propia clave de firma.
-2. Registrarlo en el directorio.
-3. Llamar `addTrustedIssuer` en el registro que ya desplegó `TREXFactory`.
-
-Los contratos del token no se modifican. El cuadro 4 del dibujo puede pasar de «la plataforma» a «la plataforma o el proveedor» sin redibujar el resto.
-
-### Cómo se aprueba en la prueba
-
-El botón de `/kyc` ocupa el lugar del cuadro 3 y dispara el 4, el 5 y el 6:
-
-1. El deployer crea la ONCHAINID del inversor y la registra en el Identity Registry. La wallet del inversor queda como clave de gestión.
-2. La clave del emisor firma el claim. La firma no sale de `secrets/`.
-3. La wallet del inversor llama `addClaim` en su identidad. La plataforma no custodia esa clave y no puede escribir el claim por él.
-
-Sin el paso 3, `isVerified` sigue en falso y el token rechaza el mint.
-
-## Cartera del inversor
-
-El cuadro 2 es una wallet embebida, no custodial. La clave queda del lado del inversor. Ni la plataforma ni quien opera el deploy custodian fondos.
-
-- En la prueba se crea en el navegador y la clave queda en `localStorage`. Se exporta desde `/kyc`.
-- MetaMask y Rabby siguen disponibles para quien ya maneja su propia cartera, y para la cuenta que despliega.
-- Privy (o Web3Auth) reemplaza el adaptador de la cartera embebida cuando haya email. El token sigue mirando la dirección, no la marca de la cartera. El proveedor tiene que permitir exportar la clave.
-- Custodia de la plataforma queda fuera. Concentra la responsabilidad de seguridad y la regulatoria en el operador.
-
-### Si el inversor pierde la clave
-
-Es el cuadro del agente. Se repite el KYC, se vincula una wallet nueva a la misma ONCHAINID y un agente llama `recoveryAddress`. Los tokens siguen a la persona verificada. La identidad no se borra con la clave perdida.
+Las rentas las reparte `contracts/distribution/Distributor.sol`: foto de saldos al crear la distribución y un cobro por inversor.
 
 ## Red
 
-El dibujo dice Polygon. Esa es la red de destino: Amoy para la prueba pública y Polygon para la operación. Anvil corre la misma suite en la máquina local. Cambiar de red no cambia los contratos ni el recorrido.
+La red de destino es Polygon. Amoy es la testnet. Este prototipo corre la misma suite en Anvil, chain id 31337. El despliegue de Amoy todavía no existe.
 
-## Qué no es esta prueba
+## Qué no es este prototipo
 
-- No es el alta con DNI, selfie y origen de fondos. Ese legajo es el cuadro 3 y todavía no tiene base de datos.
-- No es Privy. La cartera de prueba ocupa su lugar hasta enchufar el adaptador.
-- No es custodia.
-- La ruta que firma el claim solo corre contra Anvil, en la máquina local, leyendo `secrets/kyc-issuer.json`.
+- No es producción, ni un producto cerrado.
+- No es custodia de producción. En Anvil el servidor sí usa claves de prueba para poder recorrer el circuito.
+- No es Privy. La wallet del email ocupa su lugar.
+- No es un proveedor externo de KYC. La administración aprueba a mano.
+- La clave que firma claims no está en un KMS. Está en un archivo local que no se sube a git.
+- MetaMask y Rabby no reemplazan el KYC. En producción siguen sirviendo para firmar, cuando esa firma se pida de verdad.

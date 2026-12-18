@@ -28,20 +28,35 @@ export function walletLabel(kind: WalletKind | null, name?: string | null): stri
 
 export function WalletConnectButtons({
   fullWidth = false,
+  soloExtension = false,
   onConnected,
 }: {
   fullWidth?: boolean;
+  soloExtension?: boolean;
   onConnected?: () => void;
 }) {
   const { wallets, connectWallet } = useWeb3();
   const discovered = wallets.filter((wallet) => wallet.kind !== "embedded");
-  const choices = [{ kind: "embedded" as const, name: "Cartera de prueba" }, ...discovered];
+  const choices = soloExtension
+    ? discovered
+    : [{ kind: "embedded" as const, name: "Cartera de prueba" }, ...discovered];
   const width = fullWidth ? "w-full justify-center" : "";
+  const hayMetaMask = discovered.some((wallet) => wallet.kind === "metamask");
+
+  if (soloExtension && choices.length === 0) {
+    return (
+      <p className="max-w-xs text-xs text-slate-600">
+        Para firmar instalá MetaMask o Rabby y conectala a Anvil. La cartera del inversor no se usa acá.
+      </p>
+    );
+  }
 
   return (
     <div className={`flex flex-wrap items-center gap-2 ${fullWidth ? "flex-col" : ""}`}>
       {choices.map((wallet) => {
-        const primary = wallet.kind === "embedded";
+        const etiqueta =
+          wallet.kind === "metamask" ? "Firmar con MetaMask" : wallet.kind === "rabby" ? "Firmar con Rabby" : wallet.name;
+        const primary = soloExtension ? wallet.kind === "metamask" || (!hayMetaMask && wallet.kind === "rabby") : wallet.kind === "embedded";
         return (
           <button
             key={wallet.kind + wallet.name}
@@ -56,7 +71,7 @@ export function WalletConnectButtons({
             }`}
           >
             <WalletMark kind={wallet.kind} className="h-5 w-5" labelled={false} />
-            {wallet.name}
+            {etiqueta}
           </button>
         );
       })}

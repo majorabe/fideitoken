@@ -1,7 +1,7 @@
 {
   "name": "fideitoken",
   "version": "1.0.0",
-  "description": "FideiToken - ERC-3643 Security Token PoC on Polygon Amoy",
+  "description": "FideiToken - prototipo ERC-3643 para tokenizar fideicomisos",
   "main": "index.js",
   "directories": {
     "lib": "lib",

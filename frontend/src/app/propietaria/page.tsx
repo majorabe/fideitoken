@@ -1,8 +1,9 @@
 import { auth } from "@/auth";
 import { EmisionForm } from "@/components/EmisionForm";
 import { RolesForm } from "@/components/RolesForm";
-import { SignOutButton } from "@/components/SignOutButton";
 import { listarFideicomisos } from "@/lib/fideicomisos";
+import { shortAddress } from "@/utils/formatting";
+import { AyudaTermino } from "@/components/AyudaAdmin";
 import { leerRoles } from "@/lib/roles";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -19,12 +20,12 @@ export default async function PropietariaPage({ searchParams }: { searchParams: 
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-5xl px-6 py-12">
-        <div className="mb-8 flex items-start justify-between gap-4">
-          <div>
-            <h1 className="font-poppins text-4xl font-bold">Propietaria</h1>
-            <p className="mt-2 text-slate-600">Emisiones de la serie y agentes del token. La factory la firma la cuenta dueña.</p>
-          </div>
-          <SignOutButton />
+        <div className="mb-8">
+          <h1 className="font-poppins text-4xl font-bold">Propietaria</h1>
+            <p className="mt-2 text-slate-600">
+              Seguís en la sesión de Administración. Esta pantalla es el trabajo de la propietaria: la cuenta 0 de Anvil, desde MetaMask, despliega y cambia agentes.
+              <AyudaTermino termino="trex-factory" />
+            </p>
         </div>
 
         <div className="grid gap-8 lg:grid-cols-2">
@@ -53,8 +54,10 @@ export default async function PropietariaPage({ searchParams }: { searchParams: 
         {elegido && roles && (
           <section className="card-clean mt-8 space-y-4">
             <h2 className="font-poppins text-xl font-bold">Roles de {elegido.nombre}</h2>
-            <p className="text-sm text-slate-600">
-              La cuenta 1 {roles.agenteCuenta1 ? "es agente" : "no es agente"} de este token.
+            <p className="text-sm text-slate-600" title="Puede operar el token (emitir, congelar, recuperar)">
+              {roles.agenteCuenta1
+                ? "La cuenta 1 puede operar el token (emitir, congelar, recuperar)."
+                : "La cuenta 1 no puede operar el token."}
             </p>
             <div>
               <p className="text-sm font-semibold">Emisores de confianza</p>
@@ -63,8 +66,8 @@ export default async function PropietariaPage({ searchParams }: { searchParams: 
               ) : (
                 <ul className="mt-1 space-y-1">
                   {roles.emisores.map((item) => (
-                    <li key={item} className="break-all font-mono text-sm">
-                      {item}
+                    <li key={item} className="font-mono text-sm" title={item}>
+                      {shortAddress(item)}
                     </li>
                   ))}
                 </ul>

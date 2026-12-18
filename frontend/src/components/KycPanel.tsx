@@ -48,6 +48,10 @@ export function KycPanel({ mode }: { mode: "self" | "agent" }) {
       setError(mode === "self" ? "Conectá la cartera." : "Escribí la dirección.");
       return;
     }
+    if (mode === "agent" && !/^0x[a-fA-F0-9]{40}$/.test(wallet)) {
+      setError("La cartera tiene que ser una dirección de 20 bytes.");
+      return;
+    }
     setBusy(true);
     setError(null);
     setStatus(null);
@@ -121,8 +125,9 @@ export function KycPanel({ mode }: { mode: "self" | "agent" }) {
           )}
         </div>
       ) : (
-        <form onSubmit={approve} className="space-y-3">
-          <label className="block text-sm font-medium text-slate-700" htmlFor="wallet">
+        <form id="kyc-agent" onSubmit={approve} className="space-y-3">
+          <p className="text-xs text-slate-500">Los campos con * son obligatorios.</p>
+          <label className="obligatorio block text-sm font-medium text-slate-700" htmlFor="wallet">
             Cartera del inversor
           </label>
           <input
@@ -130,6 +135,9 @@ export function KycPanel({ mode }: { mode: "self" | "agent" }) {
             value={target}
             onChange={(event) => setTarget(event.target.value.trim())}
             placeholder="0x..."
+            required
+            pattern="0x[a-fA-F0-9]{40}"
+            title="Dirección de 20 bytes"
             className="w-full rounded-custom border border-slate-200 px-3 py-2 font-mono text-sm"
           />
         </form>
@@ -137,8 +145,9 @@ export function KycPanel({ mode }: { mode: "self" | "agent" }) {
 
       <div className="flex flex-wrap items-center gap-3">
         <button
-          type="button"
-          onClick={() => void approve()}
+          type={mode === "agent" ? "submit" : "button"}
+          form={mode === "agent" ? "kyc-agent" : undefined}
+          onClick={mode === "self" ? () => void approve() : undefined}
           disabled={busy || !ready || (mode === "self" && !user.isConnected)}
           className="rounded-full bg-primary-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
         >

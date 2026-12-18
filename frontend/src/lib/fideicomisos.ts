@@ -4,13 +4,16 @@
  * Las operaciones posteriores las firma la cuenta 1 desde la interfaz.
  */
 
-import { Contract, JsonRpcProvider, Wallet, formatUnits, getAddress, id, zeroPadValue } from "ethers";
+import { Contract, JsonRpcProvider, Wallet, getAddress, id, zeroPadValue } from "ethers";
 import * as fs from "fs";
 import * as path from "path";
 import { prisma } from "@/lib/prisma";
 import { activarReglas, type OpcionesReglas } from "@/lib/reglas";
+import { formatCantidadIngresada, formatTokenAmount } from "@/utils/formatting";
+import { datosDeFila, errorSiNoSePuedeDesplegar } from "@/lib/borradorFideicomiso";
 
 const DEPLOYER_KEY = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
+const STAFF_KEY = "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d";
 const STAFF_ACCOUNT = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8";
 const ZERO = "0x0000000000000000000000000000000000000000";
 const SUITE_EVENT = id("TREXSuiteDeployed(address,address,address,address,address,address,string)");
@@ -60,6 +63,33 @@ export type InversorFideicomiso = {
   congelado: boolean;
 };
 
+export type FichaFideicomiso = {
+  tipoActivo: string;
+  fiduciario: string;
+  fiduciante: string;
+  beneficiarios: string;
+  cuit: string;
+  numeroContrato: string;
+  fechaInicio: string;
+  fechaVencimiento: string;
+  moneda: string;
+  descripcion: string;
+  contratoNombre: string;
+  prospectoNombre: string;
+  decimales: number;
+  valorNominal: string;
+  montoObjetivo: string;
+  maxInversores: number;
+  minimoInversor: string;
+  maximoInversor: string;
+  paises: string;
+  lockupDias: number;
+  transferenciasEntreInversores: boolean;
+  owner: string;
+  agentes: string;
+  trustedIssuer: string;
+};
+
 export type FideicomisoVista = {
   id: string;
   nombre: string;
@@ -70,9 +100,11 @@ export type FideicomisoVista = {
   txHash: string | null;
   estado: string;
   supply: string;
+  supplyMaxima: string | null;
   inversores: number;
   clase: string;
   registrados: InversorFideicomiso[];
+  ficha: FichaFideicomiso | null;
 };
 
 function readConfig(): LocalConfig {
@@ -145,7 +177,7 @@ async function inversoresDe(provider: JsonRpcProvider, registry: string, token: 
   const saldos = await Promise.all(
     wallets.map(async (wallet) => ({
       wallet,
-      saldo: formatUnits(await tokenContract.balanceOf(wallet), decimals),
+      saldo: formatTokenAmount(await tokenContract.balanceOf(wallet), decimals),
     }))
   );
   return saldos;
@@ -169,22 +201,123 @@ async function claseDe(provider: JsonRpcProvider, token: string, registry: strin
   }
 }
 
+function fichaDe(row: {
+  tipoActivo?: string;
+  fiduciario?: string;
+  fiduciante?: string;
+  beneficiarios?: string;
+  cuit?: string;
+  numeroContrato?: string;
+  fechaInicio?: string;
+  fechaVencimiento?: string;
+  moneda?: string;
+  descripcion?: string;
+  contratoNombre?: string;
+  prospectoNombre?: string;
+  decimales?: number;
+  valorNominal?: string;
+  montoObjetivo?: string;
+  maxInversores?: number;
+  minimoInversor?: string;
+  maximoInversor?: string;
+  paises?: string;
+  lockupDias?: number;
+  transferenciasEntreInversores?: boolean;
+  owner?: string;
+  agentes?: string;
+  trustedIssuer?: string;
+}): FichaFideicomiso | null {
+  if (!row.tipoActivo) return null;
+  return {
+    tipoActivo: row.tipoActivo,
+    fiduciario: row.fiduciario ?? "",
+    fiduciante: row.fiduciante ?? "",
+    beneficiarios: row.beneficiarios ?? "",
+    cuit: row.cuit ?? "",
+    numeroContrato: row.numeroContrato ?? "",
+    fechaInicio: row.fechaInicio ?? "",
+    fechaVencimiento: row.fechaVencimiento ?? "",
+    moneda: row.moneda ?? "",
+    descripcion: row.descripcion ?? "",
+    contratoNombre: row.contratoNombre ?? "",
+    prospectoNombre: row.prospectoNombre ?? "",
+    decimales: row.decimales ?? 18,
+    valorNominal: row.valorNominal ?? "",
+    montoObjetivo: row.montoObjetivo ?? "",
+    maxInversores: row.maxInversores ?? 0,
+    minimoInversor: row.minimoInversor ?? "",
+    maximoInversor: row.maximoInversor ?? "",
+    paises: row.paises ?? "",
+    lockupDias: row.lockupDias ?? 0,
+    transferenciasEntreInversores: row.transferenciasEntreInversores ?? true,
+    owner: row.owner ?? "",
+    agentes: row.agentes ?? "",
+    trustedIssuer: row.trustedIssuer ?? "",
+  };
+}
+
 async function vistaDe(
   row: {
     id: string;
     nombre: string;
     simbolo: string;
-    salt: string;
-    token: string;
+    salt: string | null;
+    token: string | null;
     identityRegistry: string;
     txHash: string | null;
+    estadoAlta?: string;
+    supplyMaxima?: string;
+    tipoActivo?: string;
+    fiduciario?: string;
+    fiduciante?: string;
+    beneficiarios?: string;
+    cuit?: string;
+    numeroContrato?: string;
+    fechaInicio?: string;
+    fechaVencimiento?: string;
+    moneda?: string;
+    descripcion?: string;
+    contratoNombre?: string;
+    prospectoNombre?: string;
+    decimales?: number;
+    valorNominal?: string;
+    montoObjetivo?: string;
+    maxInversores?: number;
+    minimoInversor?: string;
+    maximoInversor?: string;
+    paises?: string;
+    lockupDias?: number;
+    transferenciasEntreInversores?: boolean;
+    owner?: string;
+    agentes?: string;
+    trustedIssuer?: string;
   },
   provider: JsonRpcProvider,
   classRegistry: string | undefined,
   conInversores: boolean
 ): Promise<FideicomisoVista> {
+  const ficha = fichaDe(row);
+  if (!row.token || row.estadoAlta === "BORRADOR") {
+    return {
+      id: row.id,
+      nombre: row.nombre,
+      simbolo: row.simbolo || "Sin símbolo",
+      salt: row.salt ?? "",
+      token: "",
+      identityRegistry: row.identityRegistry,
+      txHash: null,
+      estado: "Borrador",
+      supply: "—",
+      supplyMaxima: row.supplyMaxima ? formatCantidadIngresada(row.supplyMaxima) : null,
+      inversores: 0,
+      clase: "Sin desplegar",
+      registrados: [],
+      ficha,
+    };
+  }
   let estado = "Sin conexión";
   let supply = "—";
+  let supplyMaxima: string | null = row.supplyMaxima ? formatCantidadIngresada(row.supplyMaxima) : null;
   let registrados: InversorFideicomiso[] = [];
   let inversores = 0;
   let clase = "Sin clase";
@@ -196,7 +329,16 @@ async function vistaDe(
       token.decimals() as Promise<number>,
     ]);
     estado = paused ? "Pausado" : "Activo";
-    supply = formatUnits(rawSupply, decimals);
+    const places = Number(decimals);
+    supply = formatTokenAmount(rawSupply, places);
+    if (!supplyMaxima) {
+      try {
+        const cap = (await new Contract(row.token, ["function cap() view returns (uint256)"], provider).cap()) as bigint;
+        if (cap > 0n) supplyMaxima = formatTokenAmount(cap, places);
+      } catch {
+        supplyMaxima = null;
+      }
+    }
     const saldos = await inversoresDe(provider, row.identityRegistry, row.token, Number(decimals));
     inversores = saldos.length;
     clase = await claseDe(provider, row.token, classRegistry);
@@ -227,7 +369,22 @@ async function vistaDe(
   } catch {
     estado = "Sin conexión";
   }
-  return { ...row, estado, supply, inversores, clase, registrados };
+  return {
+    id: row.id,
+    nombre: row.nombre,
+    simbolo: row.simbolo,
+    salt: row.salt ?? "",
+    token: row.token,
+    identityRegistry: row.identityRegistry,
+    txHash: row.txHash,
+    estado,
+    supply,
+    supplyMaxima,
+    inversores,
+    clase,
+    registrados,
+    ficha,
+  };
 }
 
 export async function asegurarSemilla() {
@@ -235,7 +392,9 @@ export async function asegurarSemilla() {
   const token = config.contracts.token;
   const identityRegistry = config.contracts.identityRegistry;
   if (!token || !identityRegistry) return;
-  const known = await prisma.fideicomiso.findUnique({ where: { token: getAddress(token) } });
+  const tokenAddress = getAddress(token);
+  const registryAddress = getAddress(identityRegistry);
+  const known = await prisma.fideicomiso.findUnique({ where: { token: tokenAddress } });
   if (known) return;
   const provider = providerOf(config);
   let nombre = "FideiToken";
@@ -247,15 +406,13 @@ export async function asegurarSemilla() {
   } catch {
     /* Si Anvil no responde, igual dejamos el fideicomiso ya desplegado. */
   }
-  await prisma.fideicomiso.create({
-    data: {
-      nombre,
-      simbolo,
-      salt: "fidei-local",
-      token: getAddress(token),
-      identityRegistry: getAddress(identityRegistry),
-    },
-  });
+  const data = { nombre, simbolo, token: tokenAddress, identityRegistry: registryAddress };
+  const semilla = await prisma.fideicomiso.findUnique({ where: { salt: "fidei-local" } });
+  if (semilla) {
+    await prisma.fideicomiso.update({ where: { id: semilla.id }, data });
+    return;
+  }
+  await prisma.fideicomiso.create({ data: { ...data, salt: "fidei-local" } });
 }
 
 export async function listarFideicomisos() {
@@ -309,6 +466,75 @@ export async function desplegarFideicomiso(nombre: string, simbolo: string, opci
   });
   try {
     await activarReglas(token, opciones);
+  } catch {
+    /* El token ya existe. Las reglas se pueden activar desde Cumplimiento. */
+  }
+  return vistaDe(row, provider, config.contracts.investmentClassRegistry, false);
+}
+
+export async function desplegarBorrador(id: string) {
+  const fila = await prisma.fideicomiso.findUnique({ where: { id } });
+  if (!fila) throw new Error("No encuentro ese borrador.");
+  if (fila.estadoAlta !== "BORRADOR") throw new Error("Este fideicomiso ya está desplegado.");
+  const datos = datosDeFila(fila);
+  const error = errorSiNoSePuedeDesplegar(datos);
+  if (error) throw new Error(error);
+
+  const config = readConfig();
+  const claimIssuer = config.contracts.claimIssuer;
+  if (!claimIssuer) throw new Error("El deploy local no tiene el emisor de claims.");
+  if (!config.contracts.identityRegistry) throw new Error("No hay un registro de identidad para compartir.");
+  const provider = providerOf(config);
+  const firmante = new Wallet(DEPLOYER_KEY, provider);
+  const factory = new Contract(await factoryAddress(provider), FACTORY_ABI, firmante);
+  const plataforma = new Contract(
+    config.contracts.identityRegistry,
+    ["function identityStorage() view returns (address)"],
+    provider
+  );
+  const registroCompartido = getAddress((await plataforma.identityStorage()) as string);
+  const owner = getAddress(datos.owner);
+  const agentes = [...new Set([owner, ...datos.agentes.map((item) => getAddress(item))])];
+  const esFirmante = (item: string) => item.toLowerCase() === firmante.address.toLowerCase();
+  const esAgente = (item: string) => item.toLowerCase() === STAFF_ACCOUNT.toLowerCase();
+  if (!agentes.some((item) => esFirmante(item) || esAgente(item))) {
+    throw new Error("Incluí la cuenta 0 o la cuenta 1 como owner o agente para poder activar el token.");
+  }
+
+  const salt = `fidei-${datos.simbolo.toLowerCase()}-${Date.now()}`;
+  const nonce = await provider.getTransactionCount(firmante.address, "pending");
+  const tx = await factory.deployTREXSuite(
+    salt,
+    [owner, datos.nombreToken, datos.simbolo.toUpperCase(), datos.decimales, registroCompartido, ZERO, agentes, agentes, [], []],
+    [[1], [getAddress(claimIssuer)], [[1]]],
+    { nonce }
+  );
+  const receipt = await tx.wait();
+  if (!receipt) throw new Error("La factory no confirmó el despliegue.");
+  const token = getAddress((await factory.getToken(salt)) as string);
+  if (token === ZERO) throw new Error("La factory no devolvió el token.");
+  const activador = agentes.some(esFirmante) ? firmante : new Wallet(STAFF_KEY, provider);
+  const tokenContract = new Contract(token, TOKEN_ABI, activador);
+  const identityRegistry = getAddress((await tokenContract.identityRegistry()) as string);
+  const unpause = await tokenContract.unpause({ nonce: await provider.getTransactionCount(activador.address, "pending") });
+  await unpause.wait();
+  const row = await prisma.fideicomiso.update({
+    where: { id },
+    data: {
+      salt,
+      token,
+      identityRegistry,
+      txHash: receipt.hash,
+      estadoAlta: "DESPLEGADO",
+      simbolo: datos.simbolo.toUpperCase(),
+    },
+  });
+  try {
+    await activarReglas(token, {
+      paises: datos.paises,
+      saldoMaximo: datos.maximoInversor,
+      topeInversores: datos.maxInversores,
+    });
   } catch {
     /* El token ya existe. Las reglas se pueden activar desde Cumplimiento. */
   }

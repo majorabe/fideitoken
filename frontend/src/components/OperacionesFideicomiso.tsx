@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { shortAddress } from "@/utils/formatting";
 
 type Inversor = { wallet: string; nombre: string | null; email: string | null };
 
@@ -48,18 +49,19 @@ export function OperacionesFideicomiso({
         La cuenta 1 firma el mint. El destino tiene que estar verificado en este fideicomiso.
       </p>
       <form onSubmit={mintear} className="mt-4 space-y-4">
+        <p className="text-xs text-slate-500">Los campos con * son obligatorios.</p>
         <label className="block text-sm font-semibold">
           Inversor
           {inversores.length > 0 ? (
-            <select className="mt-1 w-full" value={wallet} onChange={(event) => setWallet(event.target.value)}>
+            <select className="mt-1 w-full" value={wallet} onChange={(event) => setWallet(event.target.value)} required>
               {inversores.map((item) => (
                 <option key={item.wallet} value={item.wallet}>
-                  {item.nombre || item.email || item.wallet}
+                  {item.nombre || item.email || shortAddress(item.wallet)}
                 </option>
               ))}
             </select>
           ) : (
-            <input className="mt-1 w-full font-mono" value={wallet} onChange={(event) => setWallet(event.target.value)} required />
+            <input className="mt-1 w-full font-mono" value={wallet} onChange={(event) => setWallet(event.target.value)} required pattern="0x[a-fA-F0-9]{40}" title="Dirección de 20 bytes" />
           )}
         </label>
         <label className="block text-sm font-semibold">

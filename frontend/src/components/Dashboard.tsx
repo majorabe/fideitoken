@@ -8,7 +8,7 @@
 import Link from "next/link";
 import { useWeb3 } from "@/hooks/useWeb3";
 import { useRole } from "@/contexts/RoleContext";
-import { formatAddress, formatBalance } from "@/utils/formatting";
+import { formatBalance, shortAddress } from "@/utils/formatting";
 import { WalletConnectButtons, WalletMark, walletLabel } from "@/components/WalletMark";
 import {
   ROLE_BADGE_COLORS,
@@ -111,7 +111,7 @@ export function Dashboard() {
                 </p>
                 <p className="inline-flex items-center gap-1.5 font-mono font-semibold md:justify-end">
                   <WalletMark kind={user.walletKind} />
-                  {formatAddress(user.address)}
+                  {shortAddress(user.address)}
                 </p>
                 <p className="text-primary-600">{formatBalance(user.balance)} ETH</p>
                 <p className="text-primary-600">
@@ -218,7 +218,7 @@ export function Dashboard() {
                   <p className="text-xs uppercase text-primary-600 font-semibold mb-2 font-poppins">
                     {CONTRACT_LABELS[name] ?? name}
                   </p>
-                  <p className="font-mono text-sm text-primary-800 break-all">{address}</p>
+                  <p className="font-mono text-sm text-primary-800" title={address ?? undefined}>{shortAddress(address)}</p>
                 </div>
               ))}
             </div>

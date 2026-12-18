@@ -9,7 +9,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
     return NextResponse.json({ error: "Solo la propietaria cambia agentes." }, { status: 403 });
   }
   const fideicomiso = await prisma.fideicomiso.findUnique({ where: { id: params.id } });
-  if (!fideicomiso) return NextResponse.json({ error: "No encuentro ese fideicomiso." }, { status: 404 });
+  if (!fideicomiso?.token) return NextResponse.json({ error: "Este fideicomiso todavía no tiene token." }, { status: 404 });
   const body = (await request.json()) as { wallet?: string; otorgar?: boolean };
   if (!body.wallet) return NextResponse.json({ error: "Falta la wallet." }, { status: 400 });
   try {

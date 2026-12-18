@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ReglaVista } from "@/lib/reglas";
+import { shortAddress } from "@/utils/formatting";
+import { AyudaTermino } from "@/components/AyudaAdmin";
 
 export function ReglasFideicomiso({ id, inicial }: { id: string; inicial: ReglaVista }) {
   const router = useRouter();
@@ -26,8 +28,10 @@ export function ReglasFideicomiso({ id, inicial }: { id: string; inicial: ReglaV
 
   return (
     <section className="card-clean space-y-3">
-      <h2 className="font-poppins text-xl font-bold">Cumplimiento</h2>
-      <p className="break-all font-mono text-sm text-slate-600">{reglas.compliance}</p>
+      <h2 className="font-poppins text-xl font-bold">
+        Cumplimiento <AyudaTermino termino="compliance" />
+      </h2>
+      <p className="font-mono text-sm text-slate-600" title={reglas.compliance}>{shortAddress(reglas.compliance)}</p>
       <dl className="grid gap-3 text-sm sm:grid-cols-3">
         <div>
           <dt className="text-slate-500">Países</dt>

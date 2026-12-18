@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { avisar } from "@/lib/avisos";
 import { prepararSello } from "@/lib/kycOnchain";
 
 async function exigirAdmin() {
@@ -82,5 +83,16 @@ export async function POST(request: Request) {
       identityTx,
     },
   });
+  await avisar(actual.userId, actual.user.email, body.estado === "APROBADO"
+    ? {
+        titulo: "Aprobamos tu verificación",
+        cuerpo: "Tu identidad fue aprobada. Entrá a tu cuenta y tocá Activar mi cuenta para poder invertir.",
+        href: "/cuenta",
+      }
+    : {
+        titulo: "No pudimos aprobar tu verificación",
+        cuerpo: `Revisá este motivo y volvé a enviarla: ${motivo}`,
+        href: "/cuenta",
+      });
   return NextResponse.json({ solicitud });
 }

@@ -4,10 +4,13 @@
  */
 
 import type { Metadata } from "next";
+import { SessionProvider } from "next-auth/react";
 import "./globals.css";
 import { Web3Provider } from "@/contexts/Web3Context";
 import { RoleProvider } from "@/contexts/RoleContext";
 import { Navbar } from "@/components/Navbar";
+import { AyudaProvider } from "@/components/AyudaAdmin";
+import { leerAyudaAdmin } from "@/lib/ayuda";
 
 export const metadata: Metadata = {
   title: "FideiToken - Plataforma de Tokens de Seguridad",
@@ -23,12 +26,16 @@ export default function RootLayout({
   return (
     <html lang="es">
       <body className="bg-background text-foreground">
-        <Web3Provider>
-          <RoleProvider>
-            <Navbar />
-            <main>{children}</main>
-          </RoleProvider>
-        </Web3Provider>
+        <SessionProvider>
+          <Web3Provider>
+            <RoleProvider>
+              <AyudaProvider markdown={leerAyudaAdmin()}>
+                <Navbar />
+                <main>{children}</main>
+              </AyudaProvider>
+            </RoleProvider>
+          </Web3Provider>
+        </SessionProvider>
       </body>
     </html>
   );

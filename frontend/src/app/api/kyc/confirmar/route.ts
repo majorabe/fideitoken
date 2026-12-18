@@ -29,7 +29,7 @@ export async function POST() {
     });
     if (!result.verified) {
       return NextResponse.json(
-        { error: "El claim se envió, pero el registro todavía no marca la cartera como verificada.", solicitud },
+        { error: "La activación se envió, pero la cuenta todavía no quedó habilitada.", solicitud },
         { status: 500 }
       );
     }

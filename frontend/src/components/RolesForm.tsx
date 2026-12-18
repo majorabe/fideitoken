@@ -11,6 +11,11 @@ export function RolesForm({ id }: { id: string }) {
   const [ocupado, setOcupado] = useState(false);
 
   async function cambiar(otorgar: boolean) {
+    if (!/^0x[a-fA-F0-9]{40}$/.test(wallet.trim())) {
+      setError("La wallet tiene que ser una dirección de 20 bytes.");
+      setAviso(null);
+      return;
+    }
     setOcupado(true);
     setError(null);
     setAviso(null);
@@ -32,9 +37,10 @@ export function RolesForm({ id }: { id: string }) {
 
   return (
     <div className="space-y-3">
+      <p className="text-xs text-slate-500">Los campos con * son obligatorios.</p>
       <label className="block text-sm font-semibold">
         Wallet
-        <input className="mt-1 w-full font-mono" value={wallet} onChange={(event) => setWallet(event.target.value)} required />
+        <input className="mt-1 w-full font-mono" value={wallet} onChange={(event) => setWallet(event.target.value)} required pattern="0x[a-fA-F0-9]{40}" title="Dirección de 20 bytes" />
       </label>
       {error && <p className="text-sm text-red-700">{error}</p>}
       {aviso && <p className="text-sm text-emerald-800">{aviso}</p>}

@@ -1,7 +1,7 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { ColaKyc } from "@/components/ColaKyc";
-import { SignOutButton } from "@/components/SignOutButton";
+import { AyudaTermino } from "@/components/AyudaAdmin";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -18,14 +18,12 @@ export default async function AdminKycPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-3xl px-6 py-12">
-        <div className="mb-6 flex items-start justify-between gap-4">
-          <div>
-            <h1 className="font-poppins text-4xl font-bold">Verificaciones</h1>
+        <div className="mb-6">
+          <h1 className="font-poppins text-4xl font-bold">Verificaciones</h1>
             <p className="mt-2 text-slate-600">
-              Aprobar crea la identidad y firma el sello. El inversor lo confirma desde su cuenta.
+              Aprobar crea la identidad <AyudaTermino termino="onchainid" /> y firma el sello
+              <AyudaTermino termino="claim" />. El inversor lo confirma desde su cuenta.
             </p>
-          </div>
-          <SignOutButton />
         </div>
         <ColaKyc
           inicial={rows.map((item) => ({

@@ -101,6 +101,7 @@ export async function buscarInversor(email: string) {
   const fideicomisos = await prisma.fideicomiso.findMany({ orderBy: { createdAt: "asc" } });
   const tenencias = [];
   for (const item of fideicomisos) {
+    if (!item.token) continue;
     const token = new Contract(item.token, TOKEN_ABI, provider);
     const balance = (await token.balanceOf(user.walletAddress)) as bigint;
     const frozen = Boolean(await token.isFrozen(user.walletAddress));
@@ -145,13 +146,15 @@ export async function recuperarWallet(email: string) {
 
   const fideicomisos = await prisma.fideicomiso.findMany();
   for (const item of fideicomisos) {
-    const token = new Contract(item.token, TOKEN_ABI, provider);
+    if (!item.token) continue;
+    const tokenAddress = item.token;
+    const token = new Contract(tokenAddress, TOKEN_ABI, provider);
     const registryAddress = getAddress((await token.identityRegistry()) as string);
     const registry = new Contract(registryAddress, REGISTRY_ABI, provider);
     const balance = (await token.balanceOf(anterior)) as bigint;
     if (balance > 0n) {
       const hash = await enviar(provider, STAFF_KEY, (wallet, nonce) =>
-        new Contract(item.token, TOKEN_ABI, wallet).recoveryAddress(anterior, nueva, identity, { nonce })
+        new Contract(tokenAddress, TOKEN_ABI, wallet).recoveryAddress(anterior, nueva, identity, { nonce })
       );
       hashes.push(hash);
       continue;

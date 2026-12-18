@@ -23,6 +23,12 @@ export default auth((req) => {
     return NextResponse.redirect(url);
   }
 
+  if (logged && perfil !== "ADMIN" && (pathname === "/kyc" || pathname.startsWith("/cuenta/cartera") || pathname.startsWith("/cuenta/distribuciones"))) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/cuenta";
+    return NextResponse.redirect(url);
+  }
+
   if (logged && pathname === "/") {
     const url = req.nextUrl.clone();
     url.pathname = perfil === "ADMIN" ? "/admin" : "/cuenta";

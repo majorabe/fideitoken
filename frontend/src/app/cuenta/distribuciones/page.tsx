@@ -1,6 +1,5 @@
 import { auth } from "@/auth";
 import { ReclamarDistribucion } from "@/components/ReclamarDistribucion";
-import { SignOutButton } from "@/components/SignOutButton";
 import { listarDistribuciones } from "@/lib/distribuciones";
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
@@ -18,12 +17,9 @@ export default async function DistribucionesInversorPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-3xl px-6 py-12">
-        <div className="mb-6 flex items-start justify-between gap-4">
-          <div>
-            <h1 className="font-poppins text-4xl font-bold">Distribuciones</h1>
-            <p className="mt-2 text-slate-600">Cada reclamo cobra tu parte del snapshot y no se puede repetir.</p>
-          </div>
-          <SignOutButton />
+        <div className="mb-6">
+          <h1 className="font-poppins text-4xl font-bold">Distribuciones</h1>
+          <p className="mt-2 text-slate-600">Cada reclamo cobra tu parte del snapshot y no se puede repetir.</p>
         </div>
         {filas.length === 0 ? (
           <p className="text-slate-600">No tenés distribuciones pendientes ni cobradas.</p>

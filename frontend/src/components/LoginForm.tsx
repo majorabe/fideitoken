@@ -97,7 +97,8 @@ export function LoginForm() {
           Te mandamos un código. Lo cargás en esta pantalla.
         </p>
       </div>
-      <label className="block text-sm font-medium text-slate-700" htmlFor="email">
+      <p className="text-xs text-slate-500">Los campos con * son obligatorios.</p>
+      <label className="obligatorio block text-sm font-medium text-slate-700" htmlFor="email">
         Email
       </label>
       <input

@@ -34,8 +34,9 @@ export function CrearDistribucion({ id, simbolo }: { id: string; simbolo: string
     <form onSubmit={crear} className="card-clean space-y-4">
       <h2 className="font-poppins text-xl font-bold">Nueva distribución</h2>
       <p className="text-sm text-slate-600">
-        La cuenta 1 deposita MockUSDC y el contrato guarda el saldo de {simbolo} de cada tenedor en este bloque.
+        Se deposita USDC y el contrato guarda el saldo de {simbolo} de cada tenedor en este bloque.
       </p>
+      <p className="text-xs text-slate-500">Los campos con * son obligatorios.</p>
       <label className="block text-sm font-semibold">
         Monto en USDC
         <input className="mt-1 w-full" value={monto} onChange={(event) => setMonto(event.target.value)} required />

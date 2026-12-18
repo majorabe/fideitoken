@@ -101,7 +101,8 @@ async function deploy(): Promise<DeploymentAddresses> {
   console.log("Minteando 1.000.000 USDC de prueba...");
   const usdcArtifact = loadArtifact("MockUSDC", "MockUSDC");
   const usdc = new Contract(addresses.mockUSDC, usdcArtifact.abi, signer);
-  const mintTx = await usdc.mint(signer.address, parseUnits("1000000", 6), { nonce });
+  const usdcDecimals = Number(await usdc.decimals());
+  const mintTx = await usdc.mint(signer.address, parseUnits("1000000", usdcDecimals), { nonce });
   await mintTx.wait();
   console.log(`   Mint listo para ${signer.address}\n`);
 

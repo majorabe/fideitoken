@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Movimiento } from "@/lib/reglas";
+import { shortAddress } from "@/utils/formatting";
 
 export function CarteraInversor({
   fideicomisos,
@@ -57,9 +58,10 @@ export function CarteraInversor({
             void consultar(false);
           }}
         >
+          <p className="text-xs text-slate-500">Los campos con * son obligatorios.</p>
           <label className="block text-sm font-semibold">
             Fideicomiso
-            <select className="mt-1 w-full" value={fideicomisoId} onChange={(event) => setFideicomisoId(event.target.value)}>
+            <select className="mt-1 w-full" value={fideicomisoId} onChange={(event) => setFideicomisoId(event.target.value)} required>
               {fideicomisos.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.nombre} · {item.saldo} {item.simbolo}
@@ -70,7 +72,7 @@ export function CarteraInversor({
           </label>
           <label className="block text-sm font-semibold">
             Destino
-            <input className="mt-1 w-full font-mono" value={destino} onChange={(event) => setDestino(event.target.value)} required />
+            <input className="mt-1 w-full font-mono" value={destino} onChange={(event) => setDestino(event.target.value)} required pattern="0x[a-fA-F0-9]{40}" title="Dirección de 20 bytes" />
           </label>
           <label className="block text-sm font-semibold">
             Cantidad
@@ -98,7 +100,7 @@ export function CarteraInversor({
             {movimientos.map((item) => (
               <li key={item.hash} className="border-t border-primary-100 pt-3">
                 <p>
-                  {item.cantidad} · {item.desde.slice(0, 6)}… → {item.hacia.slice(0, 6)}…
+                  {item.cantidad} · {shortAddress(item.desde)} → {shortAddress(item.hacia)}
                 </p>
                 <p className="break-all font-mono text-slate-500">{item.hash}</p>
               </li>

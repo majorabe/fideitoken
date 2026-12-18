@@ -1,9 +1,9 @@
 import { auth } from "@/auth";
 import { CarteraInversor } from "@/components/CarteraInversor";
-import { SignOutButton } from "@/components/SignOutButton";
 import { prisma } from "@/lib/prisma";
 import { historial } from "@/lib/reglas";
-import { Contract, JsonRpcProvider, formatUnits, getAddress } from "ethers";
+import { formatTokenAmount, shortAddress } from "@/utils/formatting";
+import { Contract, JsonRpcProvider, getAddress } from "ethers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -21,6 +21,7 @@ export default async function CarteraPage() {
   const filas = [];
   const movimientos = [];
   for (const item of fideicomisos) {
+    if (!item.token) continue;
     const token = new Contract(
       item.token,
       [
@@ -36,7 +37,7 @@ export default async function CarteraPage() {
       id: item.id,
       nombre: item.nombre,
       simbolo: item.simbolo,
-      saldo: formatUnits(await token.balanceOf(wallet), decimals),
+      saldo: formatTokenAmount(await token.balanceOf(wallet), decimals),
       verificado: Boolean(await registry.isVerified(wallet)),
     });
     const historia = await historial(item.token, wallet);
@@ -46,12 +47,9 @@ export default async function CarteraPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-3xl px-6 py-12">
-        <div className="mb-6 flex items-start justify-between gap-4">
-          <div>
-            <h1 className="font-poppins text-4xl font-bold">Cartera</h1>
-            <p className="mt-2 break-all font-mono text-sm text-slate-600">{wallet}</p>
-          </div>
-          <SignOutButton />
+        <div className="mb-6">
+          <h1 className="font-poppins text-4xl font-bold">Cartera</h1>
+          <p className="mt-2 font-mono text-sm text-slate-600" title={wallet}>{shortAddress(wallet)}</p>
         </div>
         <CarteraInversor fideicomisos={filas} movimientos={movimientos} />
         <Link href="/cuenta" className="mt-8 inline-flex text-sm text-primary-800 underline">

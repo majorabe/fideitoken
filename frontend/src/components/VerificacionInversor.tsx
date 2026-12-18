@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PAISES } from "@/lib/paises";
+import { shortAddress } from "@/utils/formatting";
 
 export type SolicitudKyc = {
   nombre: string;
@@ -104,7 +105,7 @@ export function VerificacionInversor({ inicial }: { inicial: SolicitudKyc | null
           {solicitud.identityAddress && (
             <div>
               <dt className="text-slate-500">Identidad</dt>
-              <dd className="break-all font-mono text-xs">{solicitud.identityAddress}</dd>
+              <dd className="font-mono text-xs" title={solicitud.identityAddress}>{shortAddress(solicitud.identityAddress)}</dd>
             </div>
           )}
           {solicitud.confirmTx && (

@@ -4,13 +4,52 @@
  */
 
 /**
+ * Dirección corta: 0x7099…79C8.
+ * Es el único recorte de direcciones de la interfaz.
+ */
+export function shortAddress(address: string | null | undefined): string {
+  if (!address) return "—";
+  const value = address.trim();
+  if (value.length < 10) return value;
+  return `${value.slice(0, 6)}…${value.slice(-4)}`;
+}
+
+/**
  * Format Ethereum address to shortened form
  * @param address Full Ethereum address
- * @returns Shortened address (0x1234...5678)
+ * @returns Shortened address (0x1234…5678)
  */
 export function formatAddress(address: string | null): string {
-  if (!address) return "0x0000...0000";
-  return `${address.slice(0, 6)}...${address.slice(-4)}`;
+  return shortAddress(address);
+}
+
+/**
+ * Saldo de token con 2 decimales y separador de miles (1.234,56).
+ */
+/** Muestra un número que la persona escribió (1000.5) como 1.000,50. */
+export function formatCantidadIngresada(valor: string): string {
+  const limpio = valor.trim();
+  if (!/^\d+(\.\d+)?$/.test(limpio)) return valor;
+  const [entero, frac = ""] = limpio.split(".");
+  const grouped = entero.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `${grouped},${(frac + "00").slice(0, 2)}`;
+}
+
+export function formatTokenAmount(value: bigint, decimals: number): string {
+  const negative = value < 0n;
+  const scale = 10n ** BigInt(decimals);
+  const abs = negative ? -value : value;
+  let whole = abs / scale;
+  const fraction = abs % scale;
+  const step = decimals > 2 ? 10n ** BigInt(decimals - 2) : 1n;
+  let cents = decimals >= 2 ? fraction / step : fraction * 10n ** BigInt(2 - decimals);
+  if (decimals > 2 && (fraction % step) * 2n >= step) cents += 1n;
+  if (cents >= 100n) {
+    whole += 1n;
+    cents -= 100n;
+  }
+  const grouped = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `${negative ? "-" : ""}${grouped},${cents.toString().padStart(2, "0")}`;
 }
 
 /**

@@ -1,21 +1,19 @@
-# FideiToken: guía ERC-3643 y prueba de concepto completa
+# FideiToken: guía ERC-3643
 
-Dec 14, 2026 · @Majo
+Dec 14, 2026 · actualizada el 18 de diciembre de 2026
 
 ## Resumen
 
-FideiToken es una prueba de concepto que tokeniza los certificados de participación de un fideicomiso con ERC-3643 sobre Polygon Amoy, usando la implementación de referencia T-REX sin reescribirla. La idea es mostrar que sabés armar y operar el sistema completo: identidades, claims, compliance, roles de agente y acciones de recupero, con tests y una pantalla que muestre por qué una transferencia pasa o se bloquea.
+FideiToken es un prototipo que tokeniza los certificados de participación de un fideicomiso con ERC-3643, usando la implementación de referencia T-REX sin reescribirla. Hoy corre en Anvil. El destino es Polygon: primero Amoy, después mainnet. El circuito cubre identidades, claims, compliance, roles de agente y recupero. Lo que ya funciona y lo que falta está en [DECISIONES.md](DECISIONES.md) y [PLAN.md](PLAN.md).
 
 ERC-3643 (también llamado T-REX, *Token for Regulated EXchanges*) es un estándar de token "permisionado": es un ERC-20 compatible, pero cada `transfer` consulta dos cosas antes de mover saldo.
 
 1. **¿El receptor es elegible?** Lo responde el Identity Registry, mirando si la wallet tiene una identidad on-chain (ONCHAINID) con los claims exigidos (por ejemplo KYC aprobado e inversor calificado), firmados por un emisor de claims de confianza.
 2. **¿La operación cumple las reglas de la oferta?** Lo responde el contrato Modular Compliance, que suma módulos como tope de inversores, restricción por país o límite de tenencia.
 
-Si alguna de las dos dice que no, la transferencia revierte. Eso es lo que diferencia a un security token de un ERC-20 común, y es lo que te van a preguntar.
+Si alguna de las dos dice que no, la transferencia revierte. Eso es lo que diferencia a un security token de un ERC-20 común.
 
-**Nombre sugerido:** FideiToken (símbolo `FDT`). Alternativas: Patrimonia, T-REX Fiduciario.
-
-**Versiones de referencia hoy (verificadas en npm):** `@erc3643org/erc-3643` 4.1.3, `@tokenysolutions/t-rex` 4.1.6 y `@onchain-id/solidity` 2.2.1. Ambos paquetes de T-REX son el mismo código; el primero lo publica la ERC3643 Association y el segundo Tokeny, la empresa que lo creó.
+**Versiones de referencia (npm):** `@erc3643org/erc-3643` 4.1.3, `@tokenysolutions/t-rex` 4.1.6 y `@onchain-id/solidity` 2.2.1. Ambos paquetes de T-REX son el mismo código; el primero lo publica la ERC3643 Association y el segundo Tokeny, la empresa que lo creó.
 
 ## Componentes de ERC-3643
 
@@ -55,7 +53,7 @@ El compliance llama a cada módulo en `moduleCheck` antes de la transferencia y 
 | `ConditionalTransferModule` | Transferencias que un agente aprueba antes | Cesión que requiere aprobación del fiduciario |
 | `TimeExchangeLimitsModule`, `TokenListingRestrictionsModule` y otros | Variantes de límites y listados | Según la versión del repo |
 
-El conteo de inversores ("máximo N tenedores") no existe como módulo estándar en todas las versiones. Es un buen módulo propio para la PoC: `MaxHoldersModule`, que hereda de `AbstractModule`.
+El conteo de inversores ("máximo N tenedores") no existe como módulo estándar en todas las versiones. Este prototipo usa un módulo propio, `MaxHoldersModule`, en `contracts/compliance/modules/`.
 
 ### Roles
 
@@ -77,7 +75,7 @@ El conteo de inversores ("máximo N tenedores") no existe como módulo estándar
 
 ### Factory y proxies
 
-T-REX despliega con un **TREXFactory** que, en una sola transacción (`deployTREXSuite`), crea los seis contratos como proxies que apuntan a una **TREXImplementationAuthority**. Eso permite actualizar la lógica de todos los tokens a la vez y es exactamente la "base común para cada emisión" que menciona la oferta laboral: una factory, muchos fideicomisos. El **TREXGateway** suma control de quién puede usar la factory y con qué fees. Las identidades de inversores se crean con el **IdFactory** de ONCHAINID, también con proxies.
+T-REX despliega con un **TREXFactory** que, en una sola transacción (`deployTREXSuite`), crea los seis contratos como proxies que apuntan a una **TREXImplementationAuthority**. Eso permite actualizar la lógica de todos los tokens a la vez: una factory, muchos fideicomisos. El **TREXGateway** suma control de quién puede usar la factory y con qué fees. Las identidades de inversores se crean con el **IdFactory** de ONCHAINID, también con proxies.
 
 ## El fideicomiso en ERC-3643
 
@@ -94,12 +92,12 @@ El fiduciario es dueño y agente del token; los inversores son beneficiarios con
 | Bien fideicomitido | ONCHAINID del token con claims (contrato, tasación, prospecto) y documentos referenciados por hash | Trazabilidad del subyacente |
 | Auditor / CNV | Solo lectura: eventos del token y del compliance | Fiscalización |
 
-### Cosas que el estándar no trae y la PoC debe sumar
+### Cosas que el estándar no trae
 
-- **Distribuciones a beneficiarios.** ERC-3643 no paga rentas. Hacé un contrato `DistributionManager` que toma un snapshot de saldos (o usa checkpoints) y reparte una stablecoin de prueba en proporción, solo a identidades verificadas y no congeladas.
-- **Clases de certificados.** Si hay VDF senior, VDF junior y CP, cada clase es un token distinto que comparte el mismo Identity Registry Storage. Muestra bien el valor del storage separado.
-- **Documentos.** Hash del contrato de fideicomiso y del prospecto como claims en el ONCHAINID del token, con el PDF en IPFS o un bucket.
-- **Liquidación.** Al vencimiento: pausa, última distribución, `batchBurn`, y remanente al fideicomisario.
+- **Distribuciones a beneficiarios.** ERC-3643 no paga rentas. El prototipo usa `Distributor`: toma una foto de saldos y reparte MockUSDC en proporción. Cada inversor cobra una vez, y solo si está verificado.
+- **Clases de certificados.** Si hay senior, junior y otras clases, cada clase es un token distinto que comparte el mismo Identity Registry Storage. El alta de clases nuevas todavía no está en la pantalla.
+- **Documentos.** El contrato y el prospecto se guardan fuera de la cadena, en el alta del fideicomiso. El hash on-chain del documento todavía no está.
+- **Liquidación.** Al vencimiento: pausa, última distribución, `batchBurn`, y remanente al fideicomisario. Eso sigue en el plan.
 
 ### Marco regulatorio en Argentina
 
@@ -111,7 +109,7 @@ La CNV armó un régimen de representación digital (tokenización) de valores n
 - [RG 1150](https://www.argentina.gob.ar/noticias/ampliacion-del-regimen-de-tokenizacion-valores-negociables-con-oferta-publica-automatica-y) (junio 2026): admite valores emitidos bajo cualquier régimen de autorización automática, suma ETFs y prorroga el sandbox al 31-12-2027.
 - Ley 27.739 (2024): da a la CNV el registro y control de los PSAV (proveedores de servicios de activos virtuales).
 
-No pude leer el texto completo de las resoluciones, así que los requisitos concretos de custodia, registro y red no están en esta guía. Para la entrevista alcanza con saber que existe el régimen, que está en sandbox y que el fideicomiso financiero tokenizado está expresamente admitido. Valentino es abogado y probablemente sepa más del lado legal que del técnico, así que tu valor está en explicar cómo el código hace cumplir esas reglas.
+El régimen existe, está en sandbox y admite el fideicomiso financiero tokenizado. Los requisitos concretos de custodia, registro y red hay que confirmarlos en el texto de cada resolución.
 
 ## Diagramas
 
@@ -123,142 +121,69 @@ El token no decide solo: pregunta al Identity Registry si el receptor es elegibl
 
 Las verificaciones 1 a 3 viven en el token, la 4 en el Identity Registry y la 5 en los módulos. En la demo, cada caso bloqueado debería mostrar cuál de las cinco falló.
 
-## Arquitectura de la PoC FideiToken
+## Arquitectura del prototipo
 
-La PoC usa Foundry con TypeScript, porque es más rápido y portable. Los tests se escriben en Solidity o TypeScript con Foundry, y se pueden reutilizar fixtures del repo oficial de T-REX adaptadas a Foundry. Despliega una factory común y dos fideicomisos, "Fideicomiso Inmobiliario Palermo" (clase senior y junior) y "Fideicomiso Agro Pergamino", sobre Polygon Amoy.
+El prototipo usa Foundry y TypeScript. Hoy despliega la suite en Anvil. Cada fideicomiso nuevo sale de la misma factory y comparte el registro de identidades. Amoy es el paso siguiente, descripto en [PLAN.md](PLAN.md).
 
 ### Stack
 
-| Pieza | Elección | Por qué |
+| Pieza | Hoy en local | Destino |
 | --- | --- | --- |
-| Contratos | `@erc3643org/erc-3643` 4.1.x y `@onchain-id/solidity` 2.2.x, Solidity 0.8.17 | Implementación de referencia auditada; no se reescribe |
-| Framework | Foundry + forge + TypeScript | Rápido, portable, escrito en Rust |
-| Red | Polygon Amoy, chain ID 80002, gas en POL | Testnet oficial de Polygon PoS |
-| RPC | `https://polygon-amoy.drpc.org` o Alchemy | Público para empezar, Alchemy si hay rate limit |
-| Explorer | `amoy.polygonscan.com`, verificación con `forge verify-contract` y API key de Etherscan v2 | Contratos legibles para el entrevistador |
-| Faucet | `faucet.polygon.technology` o QuickNode | POL de prueba |
-| Front-end | Next.js + wagmi + viem + RainbowKit | Estándar actual para dApps |
-| Stablecoin de prueba | `MockUSDC` ERC-20 propio | Para distribuciones |
+| Contratos | `@erc3643org/erc-3643` 4.1.x y `@onchain-id/solidity` 2.2.x, Solidity 0.8.17 | La misma suite |
+| Framework | Foundry + forge + TypeScript | Igual |
+| Red | Anvil, chain ID 31337 | Polygon Amoy, después mainnet |
+| RPC | `http://127.0.0.1:8545` | Alchemy u otro nodo, con respaldo |
+| Front-end | Next.js, Auth.js, ethers | Privy para el inversor; Safe y KMS para la plataforma |
+| Base y correo | SQLite y Mailpit | Postgres y un proveedor SMTP real |
+| Stablecoin | `MockUSDC` | USDC u otro token de pago |
 
-### Estructura del repo
+### Estructura real
 
-```
-fideitoken/
-  contracts/
-    modules/MaxHoldersModule.sol      # módulo propio
-    modules/LockUpModule.sol          # módulo propio: sin transferencias hasta una fecha
-    distribution/DistributionManager.sol
-    mocks/MockUSDC.sol
-  scripts/
-    00-deploy-implementations.ts      # implementaciones + ImplementationAuthority
-    01-deploy-factory.ts              # TREXFactory + IdFactory
-    02-deploy-claim-issuer.ts         # ClaimIssuer del agente KYC
-    03-deploy-fideicomiso.ts          # deployTREXSuite con parámetros por JSON
-    04-onboard-investors.ts           # crea ONCHAINID, firma claims, registra
-    05-demo-scenarios.ts              # corre los casos del guion de demo
-  config/fideicomisos/palermo-senior.json
-  test/                               # un archivo por característica
-  app/                                # front-end Next.js
-  docs/ARCHITECTURE.md
-  deployments/amoy.json               # direcciones desplegadas
-```
+La app está en `frontend/`. Los contratos propios están en `contracts/`. El despliegue local es `scripts/deploy-local.ts` y corre contra Anvil. No hay todavía `deployments/amoy.json` ni los scripts numerados de testnet: eso está en [PLAN.md](PLAN.md).
 
-### Casos que la PoC demuestra
+### Casos que la prueba tiene que demostrar
 
-Cada uno tiene su test en Foundry y su botón en el front-end.
+Cada uno tiene que tener un test de Foundry y una acción visible en la pantalla. Varios ya corren en local. El resto es el trabajo de [PLAN.md](PLAN.md).
 
 | # | Caso | Resultado esperado |
 | --- | --- | --- |
-| 1 | Ana (KYC ok, AR) recibe 1.000 FDT en la suscripción | Pasa |
-| 2 | Ana transfiere a Bruno (KYC ok, AR) | Pasa |
-| 3 | Ana transfiere a Carla (sin identidad) | Revierte: `Transfer not possible` |
-| 4 | Ana transfiere a Diego (KYC ok, país no permitido) | Revierte por `CountryAllowModule` |
-| 5 | Bruno supera el 10% del supply | Revierte por `MaxBalanceModule` |
-| 6 | Un inversor 11 cuando el tope es 10 | Revierte por `MaxHoldersModule` |
+| 1 | Un inversor con KYC aprobado recibe tokens en la emisión | Pasa |
+| 2 | Ese inversor transfiere a otro inversor verificado del país permitido | Pasa |
+| 3 | Transfiere a una wallet sin identidad | Revierte |
+| 4 | Transfiere a un inversor de un país no permitido | Revierte por `CountryAllowModule` |
+| 5 | Un inversor supera el saldo máximo | Revierte por `MaxBalanceModule` |
+| 6 | Entra un inversor cuando el cupo está lleno | Revierte por `MaxHoldersModule` |
 | 7 | Transferencia antes de fin del lock-up | Revierte por `LockUpModule` |
 | 8 | El issuer revoca el KYC de Bruno | Bruno queda no verificado y no puede recibir |
-| 9 | Embargo: congelado parcial de 300 FDT de Ana | Ana solo puede mover el saldo libre |
+| 9 | Embargo: congelado parcial de una parte del saldo | Solo se puede mover el saldo libre |
 | 10 | Orden judicial: forcedTransfer de Ana a Bruno | Pasa aunque haya lock-up |
 | 11 | Ana pierde la wallet: recoveryAddress | Saldo y congelados pasan a la wallet nueva |
 | 12 | Pausa por hecho relevante | Ninguna transferencia pasa; agentes sí pueden operar |
-| 13 | Distribución de 10.000 mUSDC | Se reparte pro-rata, excluye congelados |
+| 13 | Distribución de USDC de prueba | Se reparte en proporción al saldo del snapshot y cada inversor cobra una vez |
 | 14 | Clases senior y junior comparten inversores | Ana registrada una sola vez sirve para las dos |
 | 15 | Liquidación | Pausa, burn total, remanente al fideicomisario |
 
 ### Front-end
 
-Tres pantallas alcanzan:
+Hoy hay tres recorridos:
 
-1. **Panel del fiduciario:** lista de fideicomisos desplegados, módulos activos con sus parámetros, botones de mint, freeze, forced transfer, recovery y pausa.
-2. **Registro de inversores:** cada wallet con su ONCHAINID, país, claims (KYC, calificado) y estado `isVerified`.
-3. **Simulador de transferencia:** elegís origen, destino y monto; antes de enviar llama `isVerified(destino)` y `compliance.canTransfer(...)` y muestra en verde o rojo qué regla bloquea. Es la pantalla que más impacto tiene en una demo.
+1. **Administración (`/admin`):** cola de KYC, fideicomisos, emisión, pausa, congelamiento, reglas, distribuciones y recupero.
+2. **Inversor (`/cuenta`):** verificación, inversiones, transferencias y Mis cobros.
+3. **Propietaria (`/propietaria`):** alta y roles del fideicomiso.
 
-### Seguridad y buenas prácticas que conviene mostrar
+El simulador que explica por qué una transferencia se frena, con el mismo texto en todas las pantallas, sigue en el plan.
 
-- Claves en `.env` fuera del repo, una wallet de deploy y otra de agente.
-- Owner como Safe multisig en Amoy si te da el tiempo; si no, mencionarlo como siguiente paso.
-- Cobertura de tests con `solidity-coverage` y análisis estático con Slither en CI (GitHub Actions).
-- Las únicas líneas de Solidity propias son los módulos y el `DistributionManager`. Decirlo es un punto a favor: no se reescribe código auditado.
+### Seguridad de este prototipo
 
-## Plan paso a paso con Claude Code
+- Las claves de Anvil son públicas y viven solo en esta red local.
+- La clave del emisor de KYC está en `secrets/`, fuera de git.
+- La wallet del inversor queda cifrada en SQLite. Eso es un atajo de desarrollo.
+- En producción: Privy para el inversor, KMS para el emisor y el agente, Safe para la propietaria.
+- El Solidity propio está en los módulos de compliance y en `Distributor`. El token, el registro y el compliance salen de T-REX.
 
-Son ocho etapas pensadas para unos 6 a 8 días de trabajo, cada una con un prompt listo para pegar en Claude Code desde la carpeta del proyecto. Terminá cada etapa con los tests en verde y un commit antes de pasar a la siguiente; y leé el código que genera, porque en la entrevista te van a preguntar por él.
+## Preguntas que el circuito responde
 
-Antes de empezar: Node 20 o superior, una wallet de MetaMask solo para testnet, POL del faucet y una API key de Etherscan (sirve para Polygonscan con la API v2).
-
-### Etapa 1. Proyecto base (medio día)
-
-```
-Creá un proyecto Foundry con TypeScript llamado fideitoken. Instalá @erc3643org/erc-3643 (versión 4.1.x), @onchain-id/solidity (2.2.x) y dotenv. Configurá Solidity 0.8.17 con optimizer en 200 runs, la red amoy (chainId 80002, RPC desde .env) y la verificación en Polygonscan con ETHERSCAN_API_KEY. Agregá .env.example y un .gitignore que excluya .env. Antes de escribir nada, leé node_modules/@erc3643org/erc-3643/contracts y explicame en un README.md qué contratos trae, cuáles son proxies y qué módulos de compliance incluye esta versión.
-```
-
-### Etapa 2. Despliegue local de la suite completa (1 día)
-
-```
-Escribí tests de Foundry en test/deploy-suite.ts inspirado en el fixture oficial del repo de T-REX: despliega las implementaciones, TREXImplementationAuthority, TREXFactory, IdFactory de ONCHAINID y un ClaimIssuer. Después usa deployTREXSuite para crear el token "FideiToken Palermo Senior" (FDT-PS, 0 decimales) con claim topics KYC=1 y ACCREDITED=7. Creá cuatro inversores de prueba (Ana, Bruno, Carla, Diego) con su ONCHAINID; Ana y Bruno con claims firmados por el ClaimIssuer y país 32, Diego con país 76 y Carla sin identidad. Escribí un test que verifique isVerified para cada uno. Explicá cada paso con comentarios en español.
-```
-
-### Etapa 3. Tests de cada característica del token (1 día)
-
-```
-Usando el fixture, escribí un archivo de test por característica: mint y burn, transferencias permitidas y bloqueadas por identidad, freeze de wallet, freeze parcial, forcedTransfer, recoveryAddress, pause/unpause, batch operations y revocación de claim. Cada test tiene que mostrar el caso que pasa y el que revierte, con el mensaje de error exacto. Corré los tests y la cobertura con solidity-coverage, y pasame un resumen de qué queda sin cubrir.
-```
-
-### Etapa 4. Compliance modular (1 día)
-
-```
-Agregá al fixture los módulos CountryAllowModule (solo 32), MaxBalanceModule (10% del supply) y SupplyLimitModule. Después escribí dos módulos propios en contracts/modules heredando de AbstractModule de la misma versión: MaxHoldersModule (máximo de identidades distintas con saldo mayor a cero, contado por ONCHAINID y no por wallet) y LockUpModule (bloquea transferencias entre inversores hasta una fecha, pero permite mint y burn). Tests de cada uno, incluido el caso borde de una identidad con dos wallets. Explicá qué hook del compliance usa cada módulo para actualizar su estado.
-```
-
-### Etapa 5. Distribuciones y clases (1 día)
-
-```
-Creá MockUSDC (6 decimales) y un DistributionManager que, dado un token T-REX y un monto de MockUSDC, reparta pro-rata a los tenedores verificados y no congelados usando un snapshot de saldos tomado en un bloque dado. Que el fiduciario (agente) sea el único que puede crear distribuciones y que cada inversor reclame con claim(). Después desplegá una segunda clase, FDT-PJ (junior), que comparta el IdentityRegistryStorage con la senior, y testeá que Ana registrada una vez sirve para las dos. Tests de todo.
-```
-
-### Etapa 6. Deploy a Polygon Amoy y verificación (medio día)
-
-```
-Convertí el fixture en scripts numerados (00 a 05) que desplieguen en amoy leyendo parámetros de config/fideicomisos/*.json y guarden todas las direcciones en deployments/amoy.json. El script 05 tiene que ejecutar en la red los casos 1 a 15 del guion de demo y loguear el hash de cada transacción con su link a amoy.polygonscan.com. Agregá un script que verifique todos los contratos y proxies en Polygonscan. Antes de correr en Amoy, corré todo contra un nodo local de Anvil (Foundry).
-```
-
-### Etapa 7. Front-end (1 a 2 días)
-
-```
-En app/ creá un front-end Next.js con wagmi, viem y RainbowKit conectado a Amoy, que lea deployments/amoy.json. Tres pantallas: panel del fiduciario (fideicomisos, módulos activos y sus parámetros, acciones de agente), registro de inversores (wallet, ONCHAINID, país, claims, isVerified) y simulador de transferencia que, antes de enviar, consulte isVerified y compliance.canTransfer y muestre qué regla bloquea. Diseño simple y claro, en español.
-```
-
-### Etapa 8. Calidad y presentación (medio día)
-
-```
-Agregá un workflow de GitHub Actions que corra compile, tests, cobertura y Slither. Escribí docs/ARCHITECTURE.md con un diagrama mermaid de los contratos y del flujo de una transferencia, la tabla de mapeo del fideicomiso a roles on-chain, las direcciones en Amoy con links y una sección de limitaciones y próximos pasos (multisig, auditoría, oráculos de valuación, integración con un proveedor de KYC real). Revisá el README para que alguien pueda reproducir todo en 10 minutos.
-```
-
-Con esto, el repo público en tu GitHub y un video de 3 minutos recorriendo el simulador son la mejor respuesta a "pasame algún contrato que hayas desplegado".
-
-## Preguntas probables en la entrevista
-
-Lo más probable es que te pregunten por qué ERC-3643 y no un ERC-20, cómo se hace KYC sin exponer datos y qué pasa si un inversor pierde la wallet. Estas son respuestas cortas para practicar en voz alta.
+Respuestas cortas a las dudas que aparecen al leer el circuito: por qué ERC-3643, cómo se hace el KYC sin subir el documento, y qué pasa si el inversor pierde la wallet.
 
 **¿Qué diferencia a ERC-3643 de un ERC-20?**\
 Es compatible con ERC-20, pero cada transferencia valida identidad y reglas de la oferta antes de mover saldo, y el emisor tiene herramientas de agente (freeze, forced transfer, recovery) que la ley exige para un valor negociable.
@@ -289,20 +214,7 @@ Costos de gas de centavos, compatibilidad total con EVM y herramientas, y es don
 **¿Qué riesgos ves?**\
 Claves del owner y agentes (se mitigan con multisig y roles separados), dependencia del proveedor de KYC, gas de loops en distribuciones, y que el token on-chain y el registro legal del fiduciario no se desincronicen.
 
-**Sobre tu experiencia:** decilo como lo escribiste. Trabajaste en testnets y entornos de desarrollo, y la PoC es la prueba concreta. Mostrar que leés el código oficial y no lo reescribís vale más que haber desplegado en mainnet.
-
-### Condiciones de la propuesta
-
-El mensaje dice USD 2.000 "por mes", así que es un pago mensual, no por proyecto. Con 4 a 6 horas por día y unos 22 días hábiles son entre 88 y 132 horas, o sea entre USD 15 y 23 por hora. Para un rol de entrada en blockchain, remoto desde Argentina, es razonable; para alguien senior en Solidity estaría abajo del mercado.
-
-Preguntas para hacer vos:
-
-- ¿Es contrato como monotributista con factura E (exportación de servicios) o relación de dependencia? ¿Se paga en dólares, en cuenta del exterior o en stablecoins?
-- ¿Las 4 a 6 horas son fijas o varían por semana? ¿Hay horario de reuniones?
-- ¿Hay periodo de prueba? ¿Quién revisa el código y quién audita antes de mainnet?
-- ¿Cuántas emisiones tienen planificadas y con qué activos (inmuebles, agro, créditos)?
-- ¿Quién es el fiduciario y quién hace el KYC hoy?
-- Tu pausa de febrero: confirmá que se puede organizar como pausa sin cobro y retomar en marzo.
+El camino para implementar lo que esta guía describe está en [PLAN.md](PLAN.md).
 
 ## Fuentes
 

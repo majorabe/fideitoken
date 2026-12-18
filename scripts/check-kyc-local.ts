@@ -2,7 +2,7 @@
  * Comprueba en Anvil que sin claim no hay mint, y con el claim de la plataforma sí.
  * No forma parte del deploy. Se puede borrar.
  */
-import { AbiCoder, Contract, JsonRpcProvider, Wallet, getBytes, keccak256, parseEther } from "ethers";
+import { AbiCoder, Contract, JsonRpcProvider, Wallet, getBytes, keccak256, parseEther, parseUnits } from "ethers";
 import * as fs from "fs";
 import * as path from "path";
 
@@ -41,12 +41,19 @@ async function main() {
 
   const token = new Contract(
     config.contracts.token,
-    ["function mint(address,uint256)", "function balanceOf(address) view returns (uint256)"],
+    [
+      "function mint(address,uint256)",
+      "function balanceOf(address) view returns (uint256)",
+      "function decimals() view returns (uint8)",
+    ],
     deployer
   );
+  const decimals = Number(await token.decimals());
+  const uno = parseUnits("1", decimals);
+  const diez = parseUnits("10", decimals);
   let mintBlocked = false;
   try {
-    await (await token.mint(investor.address, 1, { nonce })).wait();
+    await (await token.mint(investor.address, uno, { nonce })).wait();
     nonce += 1;
   } catch {
     mintBlocked = true;
@@ -87,16 +94,16 @@ async function main() {
   if (!after) {
     throw new Error("el claim no quedó verificado");
   }
-  await (await token.mint(investor.address, 10, { nonce: nonce++ })).wait();
+  await (await token.mint(investor.address, diez, { nonce: nonce++ })).wait();
   const balance = await token.balanceOf(investor.address);
 
   if (issuerFile.address.toLowerCase() === deployer.address.toLowerCase()) {
     throw new Error("la clave de firma es el deployer");
   }
-  if (before !== false || mintBlocked !== true || after !== true || balance !== 10n) {
+  if (before !== false || mintBlocked !== true || after !== true || balance !== diez) {
     throw new Error(`antes=${before} bloqueado=${mintBlocked} despues=${after} saldo=${balance}`);
   }
-  console.log("KYC ok. Sin claim el mint se rechaza. Con el claim de la plataforma el saldo es 10.");
+  console.log("KYC ok. Sin claim el mint se rechaza. Con el claim de la plataforma el saldo es 10 tokens.");
   console.log(`Firma: ${issuerFile.address}`);
   console.log(`Deployer: ${deployer.address}`);
 }
