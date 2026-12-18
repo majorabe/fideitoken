@@ -6,9 +6,7 @@ Todavía se está trabajando. Lo que ves acá corre en una red local y sirve par
 
 ## Video del recorrido
 
-<video src="https://github.com/majorabe/fideitoken/raw/master/docs/fideitoken.mp4" controls muted playsinline></video>
-
-[Ver el video fideitoken.mp4](https://github.com/majorabe/fideitoken/blob/master/docs/fideitoken.mp4)
+[Ver el video](https://cdn.jsdelivr.net/gh/majorabe/fideitoken@master/docs/fideitoken.mp4)
 
 ## Qué muestra
 
