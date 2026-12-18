@@ -4,13 +4,11 @@
 
 Todavía se está trabajando. Lo que ves acá corre en una red local y sirve para recorrer el circuito, no para operar un fideicomiso real.
 
-## Video
+## Video del recorrido
 
-[![Ver el recorrido de FideiToken](docs/flujo-trex-inversor.png)](docs/fideitoken.mp4)
+<video src="https://github.com/majorabe/fideitoken/raw/master/docs/fideitoken.mp4" controls muted playsinline></video>
 
-[Abrir el video](docs/fideitoken.mp4)
-
-https://github.com/majorabe/fideitoken/blob/master/docs/fideitoken.mp4
+[Ver el video fideitoken.mp4](https://github.com/majorabe/fideitoken/blob/master/docs/fideitoken.mp4)
 
 ## Qué muestra
 
@@ -22,6 +20,8 @@ El recorrido es corto:
 2. La plataforma firma el sello de KYC. El documento no se sube a la cadena.
 3. Administración emite los tokens.
 4. El inversor ve su parte, puede transferirla si las reglas lo permiten y cobra las rentas.
+
+## El circuito
 
 ![Recorrido del inversor: KYC fuera de la cadena, sello e identidad dentro](docs/flujo-trex-inversor.png)
 
